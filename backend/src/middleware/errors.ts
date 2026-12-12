@@ -15,7 +15,6 @@ export const notFound: RequestHandler = (_req, res) => {
   res.status(404).json({ error: "Not found" });
 };
 
-// Never echo internal details (or document text) back to the client.
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message });

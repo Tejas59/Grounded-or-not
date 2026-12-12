@@ -1,5 +1,3 @@
-/** Page-by-page text extraction. Page i of the result is PDF page i + 1. */
-
 export class PdfError extends Error {}
 
 export interface ExtractedPdf {
@@ -11,7 +9,6 @@ export function looksLikePdf(bytes: Buffer): boolean {
   return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
 }
 
-/** Collapses PDF layout whitespace while keeping paragraph breaks for the chunker. */
 export function normalizePageText(text: string): string {
   return text
     .replace(/\u0000/g, "")
@@ -23,7 +20,6 @@ export function normalizePageText(text: string): string {
 }
 
 export async function extractPages(bytes: Buffer, maxPages: number): Promise<ExtractedPdf> {
-  // unpdf is ESM-only; a dynamic import keeps it loadable from this CommonJS build.
   const { getDocumentProxy, extractText } = await import("unpdf");
 
   let pdf;
@@ -42,6 +38,6 @@ export async function extractPages(bytes: Buffer, maxPages: number): Promise<Ext
     const { totalPages, text } = await extractText(pdf, { mergePages: false });
     return { pageCount: totalPages, pages: text.map(normalizePageText) };
   } finally {
-    await pdf.cleanup(); // free page resources; the document itself is garbage-collected
+    await pdf.cleanup();
   }
 }

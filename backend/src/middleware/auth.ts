@@ -4,7 +4,7 @@ import { env } from "../config/env";
 import { HttpError } from "./errors";
 
 export interface AuthPayload {
-  sub: string; // user id
+  sub: string;
   email: string;
 }
 
@@ -16,7 +16,6 @@ declare global {
   }
 }
 
-/** Verifies the bearer token. The user id comes ONLY from here, never from the request body. */
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) throw new HttpError(401, "Not signed in");
@@ -29,7 +28,6 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
   }
 };
 
-/** Use inside handlers behind requireAuth. */
 export function userId(req: Express.Request): string {
   if (!req.user) throw new HttpError(401, "Not signed in");
   return req.user.id;

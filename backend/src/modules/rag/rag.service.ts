@@ -12,10 +12,10 @@ import {
 } from "./grounding";
 import { HybridRetriever } from "./hybrid-retriever";
 
-const FUSED_CANDIDATES = 20; // after RRF
-const MAX_EVIDENCE = 6; // chunks sent to the model
-const EVIDENCE_CHAR_BUDGET = 12_000; // ~3k tokens of sources
-const HISTORY_TURNS = 6; // messages of context for follow-ups
+const FUSED_CANDIDATES = 20;
+const MAX_EVIDENCE = 6;
+const EVIDENCE_CHAR_BUDGET = 12_000;
+const HISTORY_TURNS = 6;
 
 const retriever = new HybridRetriever(geminiEmbedder);
 
@@ -31,10 +31,6 @@ interface ScopedDocument {
   versionNumber: number;
 }
 
-/**
- * Documents this question may search: the user's own, not being deleted, with an active
- * (fully indexed) version, and limited to the session's selection when it has one.
- */
 export async function resolveScope(userId: string, documentIds: Types.ObjectId[]): Promise<ScopedDocument[]> {
   const docs = await DocumentModel.find(
     {
@@ -63,7 +59,6 @@ export async function resolveScope(userId: string, documentIds: Types.ObjectId[]
 const REWRITE_SYSTEM = `Rewrite the user's latest message as one standalone search query for their documents, using the conversation for context (resolve "it", "that", "the second one", etc.).
 Keep names, numbers, units, model numbers and codes exactly as written. Output only the query, nothing else.`;
 
-/** Follow-ups like "and for the TX-900?" need context to retrieve anything useful. */
 async function standaloneQuery(question: string, history: HistoryTurn[]): Promise<string> {
   if (history.length === 0) return question;
   const convo = history.map((t) => `${t.role}: ${t.content.slice(0, 600)}`).join("\n");
@@ -71,7 +66,7 @@ async function standaloneQuery(question: string, history: HistoryTurn[]): Promis
     const q = await generateText({ system: REWRITE_SYSTEM, prompt: `${convo}\nuser: ${question}` });
     return q && q.length < 500 ? q : question;
   } catch {
-    return question; // retrieval with the raw question beats failing the whole answer
+    return question;
   }
 }
 
@@ -108,7 +103,6 @@ export async function answerQuestion(
   const activeVersionIds = scope.map((d) => d.versionId);
   const hits = await retriever.search(query, { userId, activeVersionIds }, FUSED_CANDIDATES);
 
-  // Re-check every hit in Mongo: owner + active version. Pinecone is never trusted for auth.
   const rows = await Chunk.find(
     { _id: { $in: hits.map((h) => h.id) }, userId, versionId: { $in: activeVersionIds } },
     { text: 1, documentId: 1, versionId: 1, pageNumber: 1 },

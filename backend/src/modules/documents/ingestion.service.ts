@@ -6,18 +6,9 @@ import { deleteChunks, upsertChunks } from "../../integrations/pinecone";
 import { chunkPages } from "../rag/chunker";
 import { Chunk, DocumentModel, DocumentVersion } from "./document.model";
 
-/**
- * In-process ingestion: extract → chunk → save chunks (Mongo) → embed → upsert (dense + sparse)
- * → activate. There is no job queue (cut for scope), so a crash or restart loses the PDF bytes.
- *
- * Lease: while a version is queued or being processed, its instance renews `leaseUntil`.
- * A sweep (at startup and every few minutes) fails versions whose lease expired: their
- * instance died. A version being worked on by another live instance (e.g. the old instance
- * during a Render deploy) keeps a fresh lease and is left alone.
- */
 
 export const CHUNKER_VERSION = 1;
-const MAX_CONCURRENT = 2; // PDF parsing and embedding batches are memory-heavy on a small instance
+const MAX_CONCURRENT = 2;
 const LEASE_MS = 3 * 60_000;
 const RENEW_EVERY_MS = 60_000;
 const SWEEP_EVERY_MS = 2 * 60_000;
@@ -33,7 +24,6 @@ export interface IngestJob {
   bytes: Buffer;
 }
 
-// --- tiny concurrency limiter -------------------------------------------------
 let running = 0;
 const waiting: (() => void)[] = [];
 async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
@@ -47,9 +37,7 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Fire-and-forget entry point used by the upload route. Never throws. */
 export function enqueueIngestion(job: IngestJob): void {
-  // Renew from enqueue time: a job waiting for a slot is still alive.
   const renew = setInterval(() => {
     DocumentVersion.updateOne({ _id: job.versionId, status: "PROCESSING" }, { leaseUntil: newLease() }).catch(
       (err) => console.error(`Lease renewal failed for version ${job.versionId}:`, err?.message),
@@ -70,7 +58,6 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
     const pieces = chunkPages(pages);
     if (pieces.length === 0) throw new NoTextError();
 
-    // Chunks go to Mongo first, so their ids are known for cleanup if a later step fails.
     const chunks = pieces.map((p) => ({
       _id: `${versionId}:${p.pageNumber}:${p.ordinal}`,
       userId: new Types.ObjectId(userId),
@@ -80,7 +67,7 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
       ordinal: p.ordinal,
       text: p.text,
     }));
-    await Chunk.deleteMany({ versionId }); // idempotent if this version is ever retried
+    await Chunk.deleteMany({ versionId });
     await Chunk.insertMany(chunks, { ordered: false });
 
     const vectors = await geminiEmbedder.embedDocuments(chunks.map((c) => c.text));
@@ -90,7 +77,6 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
       vectors,
     );
 
-    // Conditional: if a sweep already failed this version, don't resurrect it.
     const finished = await DocumentVersion.findOneAndUpdate(
       { _id: versionId, status: "PROCESSING" },
       {
@@ -103,7 +89,6 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
         leaseUntil: null,
       },
     );
-    // Only activate if the document still expects this version and wasn't deleted meanwhile.
     const activated =
       finished &&
       (await DocumentModel.findOneAndUpdate(
@@ -129,18 +114,12 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
   }
 }
 
-/** Removes a version's vectors (both indexes) and chunk rows. Ids come from Mongo. */
 export async function purgeVersionArtifacts(userId: string, versionId: string): Promise<void> {
   const ids = (await Chunk.find({ versionId }, { _id: 1 }).lean()).map((c) => String(c._id));
   if (ids.length) await deleteChunks(userId, ids);
   await Chunk.deleteMany({ versionId });
 }
 
-/**
- * Marks a version FAILED (only if it is still PROCESSING and matches `extra`), then cleans its
- * partial data. A document with an active version keeps serving it: a failed replacement
- * never breaks a working document. Returns false if someone else already settled the version.
- */
 async function failVersion(
   userId: string,
   documentId: string,
@@ -169,7 +148,6 @@ async function failVersion(
   return true;
 }
 
-/** Fails versions whose instance stopped renewing the lease. */
 export async function sweepExpiredIngestions(): Promise<void> {
   const expired = { $or: [{ leaseUntil: { $lt: new Date() } }, { leaseUntil: null }] };
   const stuck = await DocumentVersion.find({ status: "PROCESSING", ...expired }).lean();

@@ -14,14 +14,12 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.string().default("7d"),
 
-  // Optional until the ingestion/RAG slices are built.
   PINECONE_API_KEY: z.string().optional(),
   PINECONE_DENSE_INDEX: indexName.default("docuchat-dense"),
   PINECONE_SPARSE_INDEX: indexName.default("docuchat-sparse"),
   PINECONE_CLOUD: z.string().default("aws"),
   PINECONE_REGION: z.string().default("us-east-1"),
   PINECONE_SPARSE_MODEL: z.string().default("pinecone-sparse-english-v0"),
-  // "false" turns off the sparse index (dense-only retrieval).
   HYBRID_SEARCH: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_CHAT_MODEL: z.string().default("gemini-3.5-flash"),

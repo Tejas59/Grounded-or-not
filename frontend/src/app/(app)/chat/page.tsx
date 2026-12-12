@@ -54,7 +54,7 @@ export default function ChatPage() {
   }, []);
 
   useEffect(() => {
-    if (!activeId || justCreated.current === activeId) return; // a chat we just created has nothing to load
+    if (!activeId || justCreated.current === activeId) return;
     let active = true;
     api.listMessages(activeId).then(
       (messages) => active && setLoaded({ sessionId: activeId, messages }),
@@ -95,7 +95,7 @@ export default function ChatPage() {
         sessionId,
         messages: [...(prev?.sessionId === sessionId ? prev.messages : []), userMessage, assistantMessage],
       }));
-      void reloadSessions(); // picks up the new title and ordering
+      void reloadSessions();
     } catch (err) {
       setError({ text: errorText(err, "Something went wrong. Please try again."), retry: question });
       setDraft((d) => d || question);

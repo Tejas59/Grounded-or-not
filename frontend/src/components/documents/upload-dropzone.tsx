@@ -9,7 +9,6 @@ import { api, ApiError } from "@/lib/api";
 import type { DocumentSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-// Mirrors the API's MAX_UPLOAD_MB so oversized files fail fast, before uploading.
 const MAX_MB = 15;
 
 interface UploadNotice {
@@ -107,7 +106,7 @@ export function UploadDropzone({
             hidden
             onChange={(e) => {
               const files = Array.from(e.target.files ?? []);
-              e.target.value = ""; // allow choosing the same file again
+              e.target.value = "";
               if (files.length) void upload(files);
             }}
           />

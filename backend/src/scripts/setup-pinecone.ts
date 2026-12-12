@@ -1,9 +1,3 @@
-/**
- * One-time setup: creates the dense and sparse indexes if they don't exist,
- * then checks the dense dimension matches EMBEDDING_DIMENSIONS.
- * Run: npm run pinecone:setup   (safe to re-run)
- * Namespaces are not created here: each user's namespace appears on their first upsert.
- */
 import { Pinecone } from "@pinecone-database/pinecone";
 import { env } from "../config/env";
 

@@ -1,11 +1,3 @@
-/**
- * Grounding + citation validation. Pure functions (no I/O) so they are unit-tested.
- *
- * The model only ever sees short labels (S1, S2, …) for the evidence we retrieved. Whatever it
- * returns, a citation survives only if its label maps to a chunk we actually gave it; display
- * metadata (title, page, excerpt) always comes from our own records, never from model output.
- */
-
 export interface EvidenceChunk {
   chunkId: string;
   documentId: string;
@@ -17,7 +9,7 @@ export interface EvidenceChunk {
 
 export interface ModelAnswer {
   answer: string;
-  citations: string[]; // labels like "S2"
+  citations: string[];
   insufficientEvidence: boolean;
 }
 
@@ -31,7 +23,7 @@ export interface CitationSnapshot {
 }
 
 export interface FinalAnswer {
-  answer: string; // markers renumbered to [1], [2] … matching `citations`
+  answer: string;
   citations: CitationSnapshot[];
   insufficientEvidence: boolean;
 }
@@ -42,7 +34,6 @@ export const NO_EVIDENCE_ANSWER =
 const EXCERPT_CHARS = 320;
 const label = (i: number) => `S${i + 1}`;
 
-/** Neutralises text that could close the source wrapper and smuggle in instructions. */
 function escapeSourceText(text: string): string {
   return text.replace(/<\/?\s*source/gi, (m) => m.replace("<", "&lt;"));
 }
@@ -74,21 +65,18 @@ function excerpt(text: string): string {
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS).replace(/\s+\S*$/, "")}…`;
 }
 
-// Matches [S1], [S1, S2], [S1][S2] (each bracket separately), tolerant of spaces/case.
 const MARKER = /\[\s*(s\d+(?:\s*[,;]\s*s\d+)*)\s*\]/gi;
 
 export function finalizeAnswer(raw: ModelAnswer, chunks: EvidenceChunk[]): FinalAnswer {
   const byLabel = new Map(chunks.map((c, i) => [label(i), c]));
   const normalize = (l: string) => l.trim().toUpperCase();
 
-  // Valid labels in order of first appearance in the answer text.
   const order: string[] = [];
   for (const m of raw.answer.matchAll(MARKER)) {
     for (const l of m[1]!.split(/[,;]/).map(normalize)) {
       if (byLabel.has(l) && !order.includes(l)) order.push(l);
     }
   }
-  // The model sometimes lists citations without inline markers: accept valid ones.
   const listedOnly = raw.citations.map(normalize).filter((l) => byLabel.has(l) && !order.includes(l));
   const used = [...order, ...listedOnly];
 

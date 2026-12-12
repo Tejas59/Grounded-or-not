@@ -2,7 +2,7 @@ import { GoogleGenAI, type Schema } from "@google/genai";
 import { env } from "../config/env";
 import type { DenseEmbedder } from "../modules/rag/types";
 
-const BATCH = 100; // texts per embedContent request
+const BATCH = 100;
 const MAX_ATTEMPTS = 4;
 
 let client: GoogleGenAI | null = null;
@@ -16,16 +16,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_SERVER_WAIT_MS = 20_000;
 
-/** Gemini 429s carry RetryInfo like "retryDelay":"17s"; waiting that long usually succeeds. */
 function serverRetryDelayMs(err: unknown): number | null {
   const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(err instanceof Error ? err.message : "");
   return m ? Math.ceil(Number(m[1]) * 1000) : null;
 }
 
-/**
- * Retries rate limits and transient server errors: exponential backoff (1s, 2s, 4s), or the
- * server's suggested delay for a 429 when it is short enough to wait inside a request.
- */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -35,7 +30,7 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
       const retryable = status === 429 || (status !== undefined && status >= 500);
       if (!retryable || attempt >= MAX_ATTEMPTS) throw err;
       const suggested = status === 429 ? serverRetryDelayMs(err) : null;
-      if (suggested !== null && suggested > MAX_SERVER_WAIT_MS) throw err; // quota window too long to wait out
+      if (suggested !== null && suggested > MAX_SERVER_WAIT_MS) throw err;
       await sleep(suggested ?? 1000 * 2 ** (attempt - 1));
     }
   }
@@ -51,7 +46,6 @@ async function embed(texts: string[], taskType: TaskType): Promise<number[][]> {
       gemini().models.embedContent({
         model: env.GEMINI_EMBEDDING_MODEL,
         contents: batch,
-        // gemini-embedding-001 defaults to 3072 dims; the dense index is EMBEDDING_DIMENSIONS.
         config: { taskType, outputDimensionality: env.EMBEDDING_DIMENSIONS },
       }),
     );
@@ -69,13 +63,11 @@ async function embed(texts: string[], taskType: TaskType): Promise<number[][]> {
   return out;
 }
 
-/** Document and query use different task types, as Gemini recommends for retrieval. */
 export const geminiEmbedder: DenseEmbedder = {
   embedDocuments: (texts) => embed(texts, "RETRIEVAL_DOCUMENT"),
   embedQuery: async (text) => (await embed([text], "RETRIEVAL_QUERY"))[0]!,
 };
 
-// --- generation -----------------------------------------------------------------
 
 export class AiUnavailableError extends Error {
   constructor(message: string, public readonly rateLimited = false) {
@@ -88,7 +80,6 @@ function toAiError(err: unknown): AiUnavailableError {
   return new AiUnavailableError(message, (err as { status?: number }).status === 429);
 }
 
-/** Structured output: Gemini is constrained to the JSON schema, then we parse it. */
 export async function generateJson<T>(opts: {
   system: string;
   prompt: string;

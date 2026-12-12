@@ -1,6 +1,5 @@
 import { Schema, model, Types } from "mongoose";
 
-/** A conversation. documentIds empty = "all my documents" (resolved at question time). */
 const sessionSchema = new Schema(
   {
     userId: { type: Types.ObjectId, ref: "User", required: true },
@@ -11,10 +10,6 @@ const sessionSchema = new Schema(
 );
 sessionSchema.index({ userId: 1, updatedAt: -1 });
 
-/**
- * Citation snapshot, frozen when the answer was written: renaming a document or uploading a
- * new version never changes what an old answer says it was based on.
- */
 const citationSchema = new Schema(
   {
     chunkId: { type: String, required: true },

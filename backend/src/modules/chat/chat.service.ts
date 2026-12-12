@@ -5,7 +5,6 @@ import { DocumentModel } from "../documents/document.model";
 import { answerQuestion } from "../rag/rag.service";
 import { ChatSession, Message } from "./chat.model";
 
-/** Shapes match frontend/src/lib/types.ts. */
 export interface SessionDto {
   id: string;
   title: string;
@@ -60,7 +59,6 @@ function toMessageDto(m: {
 
 const isObjectId = (id: string) => Types.ObjectId.isValid(id) && String(new Types.ObjectId(id)) === id;
 
-/** 404 (not 403) for other users' sessions, so ids can't be probed. */
 async function ownedSession(userId: string, sessionId: string) {
   if (!isObjectId(sessionId)) throw new HttpError(404, "Chat not found");
   const session = await ChatSession.findOne({ _id: sessionId, userId });
@@ -113,7 +111,6 @@ export async function sendMessage(
   } catch (err) {
     if (err instanceof AiUnavailableError) {
       console.error("Answer generation failed:", err.message);
-      // Nothing is saved, so the user can simply resend the same question.
       throw err.rateLimited
         ? new HttpError(429, "The AI service is busy right now. Please wait a minute and try again.")
         : new HttpError(503, "The AI service is temporarily unavailable. Please try again.");
@@ -121,7 +118,6 @@ export async function sendMessage(
     throw err;
   }
 
-  // Saved together only after a successful answer: history never has a question without a reply.
   const userMessage = await Message.create({ sessionId: session._id, userId, role: "user", content });
   const assistantMessage = await Message.create({
     sessionId: session._id,

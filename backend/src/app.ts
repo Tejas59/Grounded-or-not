@@ -11,7 +11,7 @@ import { chatRouter } from "./modules/chat/chat.routes";
 export function createApp() {
   const app = express();
 
-  app.set("trust proxy", 1); // Render sits behind a proxy (needed for rate limiting)
+  app.set("trust proxy", 1);
   app.use(helmet());
   app.use(cors({ origin: env.corsOrigins }));
   app.use(express.json({ limit: "100kb" }));

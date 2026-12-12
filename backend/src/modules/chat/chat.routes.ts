@@ -7,7 +7,6 @@ import { createSession, deleteSession, listMessages, listSessions, sendMessage }
 export const chatRouter = Router();
 chatRouter.use(requireAuth);
 
-// Each question costs embedding + up to two LLM calls: cap per signed-in user.
 const askLimiter = rateLimit({
   windowMs: 60_000,
   limit: 20,
@@ -24,7 +23,6 @@ chatRouter.get("/sessions", async (req, res) => {
   res.json(await listSessions(userId(req)));
 });
 
-/** documentIds empty = search all of the user's documents. */
 chatRouter.post("/sessions", async (req, res) => {
   const { documentIds } = createBody.parse(req.body ?? {});
   res.status(201).json(await createSession(userId(req), documentIds));
@@ -39,7 +37,6 @@ chatRouter.get("/sessions/:id/messages", async (req, res) => {
   res.json(await listMessages(userId(req), req.params.id));
 });
 
-/** Returns both saved messages; nothing is saved if the answer could not be generated. */
 chatRouter.post("/sessions/:id/messages", askLimiter, async (req, res) => {
   const { content } = messageBody.parse(req.body);
   res.status(201).json(await sendMessage(userId(req), req.params.id, content));

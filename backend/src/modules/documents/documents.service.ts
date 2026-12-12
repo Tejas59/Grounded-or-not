@@ -5,7 +5,6 @@ import { looksLikePdf } from "../../integrations/pdf";
 import { DocumentModel, DocumentVersion } from "./document.model";
 import { enqueueIngestion, newLease } from "./ingestion.service";
 
-/** Matches frontend/src/lib/types.ts DocumentSummary. */
 export interface DocumentSummary {
   id: string;
   title: string;
@@ -54,7 +53,6 @@ export async function listDocuments(userId: string): Promise<DocumentSummary[]> 
   return toSummaries(docs);
 }
 
-/** Multer decodes filenames as latin1; browsers send UTF-8. */
 function titleFrom(originalname: string): string {
   const name = Buffer.from(originalname, "latin1").toString("utf8");
   return name.replace(/\.pdf$/i, "").trim().slice(0, 200) || "Untitled document";
@@ -74,9 +72,6 @@ export async function createDocumentFromUpload(
 
   const checksum = createHash("sha256").update(file.buffer).digest("hex");
 
-  // Exact duplicate of a file this user already has: return that document instead.
-  // Only versions a live document points at count (active = searchable, pending = in progress),
-  // so a failed or superseded upload of the same bytes can be uploaded again.
   const sameBytes = await DocumentVersion.find({ userId, checksum }, { _id: 1 }).lean();
   if (sameBytes.length) {
     const ids = sameBytes.map((v) => v._id);

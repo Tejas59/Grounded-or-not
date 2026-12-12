@@ -6,14 +6,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DocumentSummary } from "@/lib/types";
 
-/** Human label for a chat's scope. Empty selection = all documents. */
 export function scopeLabel(selected: string[], documents: DocumentSummary[]): string {
   if (selected.length === 0) return "All documents";
   if (selected.length === 1) return documents.find((d) => d.id === selected[0])?.title ?? "1 document";
   return `${selected.length} documents`;
 }
 
-/** Picks which ready documents a new chat searches. Existing chats show their scope read-only. */
 export function ScopePicker({
   documents,
   selected,

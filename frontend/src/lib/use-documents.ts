@@ -16,16 +16,12 @@ async function fetchDocuments(): Promise<Result> {
   }
 }
 
-/**
- * The signed-in user's library. While any document is PROCESSING it re-fetches every
- * 2s (paused while the tab is hidden) so status flips to READY/FAILED on its own.
- */
 export function useDocuments() {
   const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const apply = useCallback((r: Result) => {
-    if (r.documents) setDocuments(r.documents); // keep the last good list if a poll fails
+    if (r.documents) setDocuments(r.documents);
     setError(r.error);
   }, []);
 
@@ -53,7 +49,6 @@ export function useDocuments() {
     };
   }, [processing, apply]);
 
-  /** Shows an upload result immediately, before the next poll. */
   const upsertLocal = useCallback((doc: DocumentSummary) => {
     setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)]);
   }, []);

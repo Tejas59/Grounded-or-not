@@ -35,7 +35,6 @@ authRouter.post("/signup", async (req, res) => {
 authRouter.post("/login", async (req, res) => {
   const { email, password } = credentials.parse(req.body);
   const user = await User.findOne({ email });
-  // Same message for unknown email and wrong password.
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new HttpError(401, "Invalid email or password");
   }

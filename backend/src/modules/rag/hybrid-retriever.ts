@@ -5,11 +5,6 @@ import type { DenseEmbedder, Hit, Retriever, SearchScope } from "./types";
 
 const CANDIDATES_PER_INDEX = 40;
 
-/**
- * Dense + sparse retrieval fused with RRF. Both queries run in parallel in the user's
- * namespace, filtered to their active versions. If the sparse side fails, answers still
- * come from dense results instead of the whole request failing.
- */
 export class HybridRetriever implements Retriever {
   constructor(private readonly embedder: DenseEmbedder) {}
 

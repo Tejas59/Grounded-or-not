@@ -4,7 +4,6 @@ import { FileText } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Citation } from "@/lib/types";
 
-/** A numbered marker like [2] that opens the cited excerpt. */
 export function CitationChip({ n, citation }: { n: number; citation: Citation }) {
   return (
     <Popover>
@@ -34,7 +33,6 @@ export function SourceHeading({ citation }: { citation: Citation }) {
   );
 }
 
-/** Renders answer text, turning [n] markers into chips for the matching citation. */
 export function CitedText({ text, citations }: { text: string; citations: Citation[] }) {
   const parts = text.split(/(\[\d+\])/g);
   return (

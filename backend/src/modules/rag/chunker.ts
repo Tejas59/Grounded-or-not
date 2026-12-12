@@ -1,16 +1,6 @@
-/**
- * Page-preserving recursive chunker. A chunk never spans two pages, so every
- * citation points at exactly one page.
- *
- * Size: ~2000 chars ≈ 500 tokens. The ceiling comes from the sparse model
- * (pinecone-sparse-english-v0 reads at most 512 tokens), so a longer chunk would be
- * silently truncated for keyword search. Overlap ≈ 75 tokens keeps sentences that
- * straddle a boundary findable from either side.
- */
-
 export interface PageChunk {
-  pageNumber: number; // 1-based
-  ordinal: number; // 0-based position within the page
+  pageNumber: number;
+  ordinal: number;
   text: string;
 }
 
@@ -22,7 +12,6 @@ export interface ChunkOptions {
 const SEPARATORS = ["\n\n", "\n", ". ", " "];
 const HAS_CONTENT = /[\p{L}\p{N}]/u;
 
-/** Splits on the coarsest separator that works, keeping separators attached to the text. */
 function splitRecursive(text: string, size: number, seps: string[]): string[] {
   if (text.length <= size) return [text];
   const [sep, ...rest] = seps;
@@ -35,7 +24,6 @@ function splitRecursive(text: string, size: number, seps: string[]): string[] {
   return parts.flatMap((p) => (p.length > size ? splitRecursive(p, size, rest) : [p]));
 }
 
-/** The last `overlap` characters of a chunk, starting at a word boundary. */
 function overlapTail(text: string, overlap: number): string {
   if (overlap <= 0 || text.length <= overlap) return overlap > 0 ? text : "";
   const tail = text.slice(-overlap);
@@ -47,7 +35,7 @@ export function chunkPage(text: string, size: number, overlap: number): string[]
   const pieces = splitRecursive(text, size, SEPARATORS);
   const chunks: string[] = [];
   let current = "";
-  let fresh = 0; // characters added since the last emitted chunk (excludes carried overlap)
+  let fresh = 0;
   for (const piece of pieces) {
     if (current.length + piece.length > size && fresh > 0) {
       chunks.push(current);
