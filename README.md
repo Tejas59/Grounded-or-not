@@ -1,4 +1,4 @@
-# ViralLens: Chat With Your Documents
+# DocuChat: Chat With Your Documents
 
 Upload PDFs, ask questions, and get answers with page-level citations.
 
@@ -14,6 +14,7 @@ Upload PDFs, ask questions, and get answers with page-level citations.
 cd backend
 cp .env.example .env    # fill in MONGODB_URI, JWT_SECRET, PINECONE_*, GEMINI_*
 npm install
+npm run pinecone:setup  # creates the dense + sparse indexes (safe to re-run)
 npm run dev             # http://localhost:4000  (GET /health)
 
 # UI (second terminal)
@@ -23,6 +24,20 @@ npm install
 npm run dev             # http://localhost:3000
 ```
 
+## Vector search (Pinecone)
+
+Two serverless indexes share the same chunk ids and the same per-user namespaces:
+
+| Index | Type | Metric | Vectors from |
+|---|---|---|---|
+| `PINECONE_DENSE_INDEX` | dense, `EMBEDDING_DIMENSIONS` (768) | cosine | Gemini embeddings (meaning) |
+| `PINECONE_SPARSE_INDEX` | sparse | dotproduct | `pinecone-sparse-english-v0` (exact keywords) |
+
+- **Isolation:** namespace = `userId` in both indexes, so a query can only see that user's vectors. Every query is also filtered to the user's active `versionId`s, and chunk text is re-loaded from MongoDB scoped by `userId`.
+- **Retrieval:** both indexes are queried in parallel (top 40 each) and merged with Reciprocal Rank Fusion. If sparse search fails, the answer uses dense results only. `HYBRID_SEARCH=false` turns sparse off.
+- **Deletion:** chunk ids come from MongoDB and are deleted from both indexes. Deleting an account drops the user's namespace.
+- **Scaling note:** namespaces are counted per index (100 on the Starter plan, up to 1M on Enterprise). Beyond that, store a shard id on each user and route them to one of several index pairs.
+
 ## Deployment
 
 - **Render:** Build `npm ci && npm run build`, start `npm start`, Root Directory `backend`. Set env vars from `backend/.env.example`. Set `CORS_ORIGINS` to the Vercel URL.
@@ -31,6 +46,6 @@ npm run dev             # http://localhost:3000
 
 ## Status
 
-Scaffold only: auth (signup/login) is implemented. Upload, ingestion, chat/RAG, versioning and deletion are stubbed (`501`).
-See [ViralLens_RAG_Architecture.md](ViralLens_RAG_Architecture.md) for the full design.
+Implemented: auth, PDF upload + background ingestion (page-preserving chunks → Gemini dense + Pinecone sparse → per-user namespaces), library listing. Stubbed (`501`): chat/RAG answers, new versions, deletion.
+See [RAG_Architecture.md](RAG_Architecture.md) for the full design.
 <!-- TODO before submission: architecture, trade-offs, deferred features, risks, AI setup, real AI mistake, demo link -->

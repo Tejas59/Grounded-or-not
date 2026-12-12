@@ -1,8 +1,9 @@
 import { Router } from "express";
 import multer from "multer";
 import { env } from "../../config/env";
-import { requireAuth } from "../../middleware/auth";
+import { requireAuth, userId } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errors";
+import { createDocumentFromUpload, listDocuments } from "./documents.service";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -12,15 +13,18 @@ const upload = multer({
 export const documentsRouter = Router();
 documentsRouter.use(requireAuth);
 
-// TODO slice 2: list the user's documents with active/pending version info.
-documentsRouter.get("/", (_req, res) => {
-  res.json([]);
+/** The user's library, newest first. Poll this while a document is PROCESSING. */
+documentsRouter.get("/", async (req, res) => {
+  res.json(await listDocuments(userId(req)));
 });
 
-// TODO slice 2: validate %PDF header, SHA-256 dedupe, create document + version,
-// respond 202, then run ingestion (extract → chunk → embed → upsert → activate).
-documentsRouter.post("/", upload.single("file"), () => {
-  throw new HttpError(501, "Upload not implemented yet");
+/**
+ * Upload a PDF. 202 = accepted and processing in the background (extract → chunk →
+ * embed → dense + sparse upsert → activate). 200 = exact duplicate, existing document returned.
+ */
+documentsRouter.post("/", upload.single("file"), async (req, res) => {
+  const { summary, duplicate } = await createDocumentFromUpload(userId(req), req.file);
+  res.status(duplicate ? 200 : 202).json(summary);
 });
 
 // TODO slice 4: explicit replacement — new version stays pending until indexed.

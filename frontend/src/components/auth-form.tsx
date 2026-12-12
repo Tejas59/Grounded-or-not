@@ -3,6 +3,12 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CircleX } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
@@ -18,10 +24,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setError(null);
     setPending(true);
     try {
-      const res =
-        mode === "login"
-          ? await api.login(email, password)
-          : await api.signup(email, password);
+      const res = mode === "login" ? await api.login(email, password) : await api.signup(email, password);
       setToken(res.token);
       router.replace("/documents");
     } catch (err) {
@@ -34,53 +37,57 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isLogin = mode === "login";
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm"
-    >
-      <h1 className="text-xl font-semibold">
-        {isLogin ? "Sign in" : "Create an account"}
-      </h1>
-      <label className="block space-y-1">
-        <span className="text-sm text-zinc-600">Email</span>
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm text-zinc-600">Password</span>
-        <input
-          type="password"
-          required
-          minLength={8}
-          autoComplete={isLogin ? "current-password" : "new-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
-        />
-      </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-md bg-zinc-900 py-2 text-sm font-medium text-white disabled:opacity-50"
-      >
-        {pending ? "Please wait…" : isLogin ? "Sign in" : "Sign up"}
-      </button>
-      <p className="text-center text-sm text-zinc-500">
-        {isLogin ? "No account? " : "Already have an account? "}
-        <Link
-          href={isLogin ? "/signup" : "/login"}
-          className="font-medium text-zinc-900 underline"
-        >
-          {isLogin ? "Sign up" : "Sign in"}
-        </Link>
-      </p>
-    </form>
+    <Card className="w-full max-w-sm">
+      <form onSubmit={onSubmit} className="contents">
+        <CardHeader>
+          <CardTitle>{isLogin ? "Sign in" : "Create an account"}</CardTitle>
+          <CardDescription>
+            {isLogin ? "Welcome back to DocuChat." : "Chat with your PDFs and get page-level citations."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete={isLogin ? "current-password" : "new-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && (
+            <Alert variant="destructive">
+              <CircleX />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+        <CardFooter className="flex-col gap-3">
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? "Please wait…" : isLogin ? "Sign in" : "Sign up"}
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            {isLogin ? "No account? " : "Already have an account? "}
+            <Link href={isLogin ? "/signup" : "/login"} className="font-medium text-foreground underline">
+              {isLogin ? "Sign up" : "Sign in"}
+            </Link>
+          </p>
+        </CardFooter>
+      </form>
+    </Card>
   );
 }

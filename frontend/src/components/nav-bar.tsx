@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { FileText, LogOut, MessageSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { setToken } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/documents", label: "Documents" },
-  { href: "/chat", label: "Chat" },
+  { href: "/documents", label: "Documents", icon: FileText },
+  { href: "/chat", label: "Chat", icon: MessageSquare },
 ];
 
 export function NavBar() {
@@ -14,32 +17,34 @@ export function NavBar() {
   const router = useRouter();
 
   return (
-    <header className="border-b border-zinc-200 bg-white">
-      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
-        <span className="font-semibold">ViralLens</span>
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={
-              pathname.startsWith(l.href)
-                ? "text-sm font-medium text-zinc-900"
-                : "text-sm text-zinc-500 hover:text-zinc-900"
-            }
+    <header className="border-b bg-background">
+      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
+        <span className="mr-4 font-heading font-semibold">DocuChat</span>
+        {links.map(({ href, label, icon: Icon }) => (
+          <Button
+            key={href}
+            variant="ghost"
+            size="sm"
+            nativeButton={false}
+            render={<Link href={href} />}
+            className={cn(pathname.startsWith(href) ? "bg-muted text-foreground" : "text-muted-foreground")}
           >
-            {l.label}
-          </Link>
+            <Icon data-icon="inline-start" />
+            {label}
+          </Button>
         ))}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto text-muted-foreground"
           onClick={() => {
             setToken(null);
             router.replace("/login");
           }}
-          className="ml-auto text-sm text-zinc-500 hover:text-zinc-900"
         >
+          <LogOut data-icon="inline-start" />
           Sign out
-        </button>
+        </Button>
       </nav>
     </header>
   );

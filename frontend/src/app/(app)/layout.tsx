@@ -4,7 +4,7 @@ import { NavBar } from "@/components/nav-bar";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-8 text-sm text-muted-foreground">Loading…</p>}>
       <AuthGate>
         <NavBar />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">

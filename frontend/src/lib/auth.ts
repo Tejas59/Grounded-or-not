@@ -1,7 +1,7 @@
 // Bearer-token storage. The frontend (Vercel) and API (Render) live on different
 // domains, so we send a JWT in the Authorization header instead of a cross-site cookie.
 
-const TOKEN_KEY = "virallens.token";
+const TOKEN_KEY = "docuchat.token";
 const listeners = new Set<() => void>();
 
 export function getToken(): string | null {

@@ -10,6 +10,12 @@ export interface Hit {
   score: number;
 }
 
+/** Produces dense vectors; must return EMBEDDING_DIMENSIONS values to match the dense index. */
+export interface DenseEmbedder {
+  embedDocuments(texts: string[]): Promise<number[][]>;
+  embedQuery(text: string): Promise<number[]>;
+}
+
 export interface Retriever {
   search(query: string, scope: SearchScope, limit: number): Promise<Hit[]>;
 }

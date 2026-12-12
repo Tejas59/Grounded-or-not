@@ -10,6 +10,7 @@ const documentSchema = new Schema(
     status: { type: String, enum: DOCUMENT_STATUSES, default: "PROCESSING" },
     activeVersionId: { type: Types.ObjectId, ref: "DocumentVersion", default: null },
     pendingVersionId: { type: Types.ObjectId, ref: "DocumentVersion", default: null },
+    error: { type: String, default: null }, // user-safe message from the last failed version
   },
   { timestamps: true },
 );
@@ -22,9 +23,17 @@ const versionSchema = new Schema(
     documentId: { type: Types.ObjectId, ref: "Document", required: true },
     versionNumber: { type: Number, required: true },
     checksum: { type: String, required: true }, // SHA-256 of the PDF bytes
+    originalFilename: { type: String, required: true },
+    sizeBytes: { type: Number, required: true },
     pageCount: { type: Number, default: null },
+    chunkCount: { type: Number, default: null },
+    // Recorded so a model or chunker change can tell which versions need re-indexing.
+    embeddingModel: { type: String, default: null },
+    chunkerVersion: { type: Number, default: null },
     status: { type: String, enum: ["PROCESSING", "READY", "FAILED"], default: "PROCESSING" },
     error: { type: String, default: null },
+    // Renewed while an instance is working on this version; an expired lease means it died.
+    leaseUntil: { type: Date, default: null },
   },
   { timestamps: true },
 );
@@ -39,6 +48,7 @@ const chunkSchema = new Schema(
     documentId: { type: Types.ObjectId, ref: "Document", required: true },
     versionId: { type: Types.ObjectId, ref: "DocumentVersion", required: true, index: true },
     pageNumber: { type: Number, required: true }, // 1-based
+    ordinal: { type: Number, required: true }, // 0-based within the page
     text: { type: String, required: true },
   },
   { timestamps: true },
