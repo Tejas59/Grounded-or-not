@@ -8,17 +8,10 @@ export interface Hit {
   score: number;
 }
 
-export interface DenseEmbedder {
-  embedDocuments(texts: string[]): Promise<number[][]>;
-  embedQuery(text: string): Promise<number[]>;
-}
-
-export interface Retriever {
-  search(query: string, scope: SearchScope, limit: number): Promise<Hit[]>;
-}
-
-export interface Answer {
-  answer: string;
-  citationIds: string[];
-  insufficientEvidence: boolean;
+export interface ChunkDocumentMetadata extends Record<string, unknown> {
+  chunkId: string;
+  documentId: string;
+  versionId: string;
+  pageNumber: number;
+  score: number;
 }

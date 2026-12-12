@@ -6,11 +6,12 @@ import {
   DocumentListSkeleton,
 } from "@/components/documents/document-list";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
+import { AuthGate } from "@/components/auth-gate";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useDocuments } from "@/lib/use-documents";
 
-const DocumentsPage = () => {
+const DocumentsContent = () => {
   const { documents, error, refresh, upsertLocal } = useDocuments();
   const existingIds = new Set((documents ?? []).map((d) => d.id));
 
@@ -47,5 +48,11 @@ const DocumentsPage = () => {
     </section>
   );
 };
+
+const DocumentsPage = () => (
+  <AuthGate>
+    <DocumentsContent />
+  </AuthGate>
+);
 
 export default DocumentsPage;

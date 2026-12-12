@@ -6,6 +6,7 @@ import type { ChunkMetadata, ChunkForIndexing, SparseVector } from "../types/pin
 
 const UPSERT_BATCH = 100;
 const SPARSE_EMBED_BATCH = 96;
+const SPARSE_MAX_TOKENS = 2048;
 const DELETE_BATCH = 1000;
 
 let client: Pinecone | null = null;
@@ -44,7 +45,11 @@ const embedSparse = async (texts: string[], inputType: "passage" | "query"): Pro
   const res = await pinecone().inference.embed({
     model: env.PINECONE_SPARSE_MODEL,
     inputs: texts,
-    parameters: { input_type: inputType, truncate: "END" },
+    parameters: {
+      input_type: inputType,
+      truncate: "END",
+      max_tokens_per_sequence: SPARSE_MAX_TOKENS,
+    } as unknown as Record<string, string>,
   });
   return res.data.map((e) =>
     e.vectorType === "sparse" ? { indices: e.sparseIndices, values: e.sparseValues } : { indices: [], values: [] },

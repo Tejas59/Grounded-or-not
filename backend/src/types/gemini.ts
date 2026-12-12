@@ -1,1 +1,0 @@
-export type TaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";

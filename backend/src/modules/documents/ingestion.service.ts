@@ -1,14 +1,14 @@
 import { Types } from "mongoose";
 import { env } from "../../config/env";
-import { geminiEmbedder } from "../../integrations/gemini";
-import { extractPages, PdfError } from "../../integrations/pdf";
+import { embedDocuments } from "../../integrations/gemini";
+import { loadPdf, PdfError } from "../../integrations/pdf";
 import { deleteChunks, upsertChunks } from "../../integrations/pinecone";
 import { chunkPages } from "../rag/chunker";
 import { Chunk, DocumentModel, DocumentVersion } from "./document.model";
 import type { IngestJob } from "../../types/ingestion";
 
 
-export const CHUNKER_VERSION = 1;
+export const CHUNKER_VERSION = 3;
 const MAX_CONCURRENT = 2;
 const LEASE_MS = 3 * 60_000;
 const RENEW_EVERY_MS = 60_000;
@@ -48,8 +48,8 @@ class NoTextError extends Error {}
 export const ingestVersion = async ({ userId, documentId, versionId, bytes }: IngestJob): Promise<void> => {
   const started = Date.now();
   try {
-    const { pageCount, pages } = await extractPages(bytes, env.MAX_PDF_PAGES);
-    const pieces = chunkPages(pages);
+    const { pageCount, pages } = await loadPdf(bytes, env.MAX_PDF_PAGES);
+    const pieces = await chunkPages(pages);
     if (pieces.length === 0) throw new NoTextError();
 
     const chunks = pieces.map((p) => ({
@@ -64,7 +64,7 @@ export const ingestVersion = async ({ userId, documentId, versionId, bytes }: In
     await Chunk.deleteMany({ versionId });
     await Chunk.insertMany(chunks, { ordered: false });
 
-    const vectors = await geminiEmbedder.embedDocuments(chunks.map((c) => c.text));
+    const vectors = await embedDocuments(chunks.map((c) => c.text));
     await upsertChunks(
       userId,
       chunks.map((c) => ({ id: c._id, text: c.text, documentId, versionId, pageNumber: c.pageNumber })),

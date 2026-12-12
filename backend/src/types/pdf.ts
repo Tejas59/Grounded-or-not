@@ -1,4 +1,9 @@
-export interface ExtractedPdf {
+export interface PdfPage {
+  pageNumber: number;
+  text: string;
+}
+
+export interface LoadedPdf {
   pageCount: number;
-  pages: string[];
+  pages: PdfPage[];
 }

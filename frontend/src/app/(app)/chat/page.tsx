@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleX, MessageSquarePlus, RotateCw, Upload } from "lucide-react";
+import { AuthGate } from "@/components/auth-gate";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
@@ -24,7 +25,7 @@ const SUGGESTIONS = [
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
-const ChatPage = () => {
+const ChatContent = () => {
   const router = useRouter();
   const activeId = useSearchParams().get("session");
   const { documents } = useDocuments();
@@ -203,5 +204,11 @@ const ChatPage = () => {
     </section>
   );
 };
+
+const ChatPage = () => (
+  <AuthGate>
+    <ChatContent />
+  </AuthGate>
+);
 
 export default ChatPage;
