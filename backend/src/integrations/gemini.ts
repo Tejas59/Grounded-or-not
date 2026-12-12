@@ -1,27 +1,28 @@
 import { GoogleGenAI, type Schema } from "@google/genai";
 import { env } from "../config/env";
-import type { DenseEmbedder } from "../modules/rag/types";
+import type { DenseEmbedder } from "../types/retrieval";
+import type { TaskType } from "../types/gemini";
 
 const BATCH = 100;
 const MAX_ATTEMPTS = 4;
 
 let client: GoogleGenAI | null = null;
-function gemini(): GoogleGenAI {
+const gemini = (): GoogleGenAI => {
   if (!env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
   client ??= new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
   return client;
-}
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_SERVER_WAIT_MS = 20_000;
 
-function serverRetryDelayMs(err: unknown): number | null {
+const serverRetryDelayMs = (err: unknown): number | null => {
   const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(err instanceof Error ? err.message : "");
   return m ? Math.ceil(Number(m[1]) * 1000) : null;
-}
+};
 
-async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+const withRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
   for (let attempt = 1; ; attempt++) {
     try {
       return await fn();
@@ -34,11 +35,9 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
       await sleep(suggested ?? 1000 * 2 ** (attempt - 1));
     }
   }
-}
+};
 
-type TaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
-
-async function embed(texts: string[], taskType: TaskType): Promise<number[][]> {
+const embed = async (texts: string[], taskType: TaskType): Promise<number[][]> => {
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += BATCH) {
     const batch = texts.slice(i, i + BATCH);
@@ -61,7 +60,7 @@ async function embed(texts: string[], taskType: TaskType): Promise<number[][]> {
     }
   }
   return out;
-}
+};
 
 export const geminiEmbedder: DenseEmbedder = {
   embedDocuments: (texts) => embed(texts, "RETRIEVAL_DOCUMENT"),
@@ -70,22 +69,20 @@ export const geminiEmbedder: DenseEmbedder = {
 
 
 export class AiUnavailableError extends Error {
-  constructor(message: string, public readonly rateLimited = false) {
-    super(message);
+  constructor(public readonly rateLimited = false) {
+    super("AI service is unavailable");
   }
 }
 
-function toAiError(err: unknown): AiUnavailableError {
-  const message = err instanceof Error ? err.message : String(err);
-  return new AiUnavailableError(message, (err as { status?: number }).status === 429);
-}
+const toAiError = (err: unknown): AiUnavailableError =>
+  new AiUnavailableError((err as { status?: number } | null | undefined)?.status === 429);
 
-export async function generateJson<T>(opts: {
+export const generateJson = async <T>(opts: {
   system: string;
   prompt: string;
   schema: Schema;
   temperature?: number;
-}): Promise<T> {
+}): Promise<T> => {
   try {
     const res = await withRetry(() =>
       gemini().models.generateContent({
@@ -104,9 +101,9 @@ export async function generateJson<T>(opts: {
   } catch (err) {
     throw toAiError(err);
   }
-}
+};
 
-export async function generateText(opts: { system: string; prompt: string; temperature?: number }): Promise<string> {
+export const generateText = async (opts: { system: string; prompt: string; temperature?: number }): Promise<string> => {
   try {
     const res = await withRetry(() =>
       gemini().models.generateContent({
@@ -119,4 +116,4 @@ export async function generateText(opts: { system: string; prompt: string; tempe
   } catch (err) {
     throw toAiError(err);
   }
-}
+};

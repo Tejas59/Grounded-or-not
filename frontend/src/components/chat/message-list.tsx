@@ -3,9 +3,10 @@
 import { useEffect, useRef } from "react";
 import { Info } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ChatMessage } from "@/lib/types";
+import type { ChatMessage } from "@/types/chat";
 import { cn } from "@/lib/utils";
 import { CitationChip, CitedText } from "./citation-chip";
+import type { MessageListProps } from "@/types/chat-components";
 
 const UserBubble = ({ content }: { content: string }) => {
   return (
@@ -47,7 +48,7 @@ const AssistantMessage = ({ message }: { message: ChatMessage }) => {
   );
 };
 
-export const MessageList = ({ messages, pendingQuestion }: { messages: ChatMessage[]; pendingQuestion: string | null }) => {
+export const MessageList = ({ messages, pendingQuestion }: MessageListProps) => {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });

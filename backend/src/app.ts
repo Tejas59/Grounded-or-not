@@ -8,7 +8,7 @@ import { authRouter } from "./modules/auth/auth.routes";
 import { documentsRouter } from "./modules/documents/documents.routes";
 import { chatRouter } from "./modules/chat/chat.routes";
 
-export function createApp() {
+export const createApp = () => {
   const app = express();
 
   app.set("trust proxy", 1);
@@ -27,4 +27,4 @@ export function createApp() {
   app.use(notFound);
   app.use(errorHandler);
   return app;
-}
+};

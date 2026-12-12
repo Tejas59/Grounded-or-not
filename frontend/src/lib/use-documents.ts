@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
-import type { DocumentSummary } from "./types";
+import type { DocumentListResult, DocumentSummary } from "@/types/documents";
 
 const POLL_MS = 2000;
 
-type Result = { documents: DocumentSummary[]; error: null } | { documents: null; error: string };
-
-async function fetchDocuments(): Promise<Result> {
+async function fetchDocuments(): Promise<DocumentListResult> {
   try {
     return { documents: await api.listDocuments(), error: null };
   } catch (err) {
@@ -20,7 +18,7 @@ export function useDocuments() {
   const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const apply = useCallback((r: Result) => {
+  const apply = useCallback((r: DocumentListResult) => {
     if (r.documents) setDocuments(r.documents);
     setError(r.error);
   }, []);

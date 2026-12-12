@@ -1,4 +1,4 @@
-export function rrf(lists: string[][], k = 60): { id: string; score: number }[] {
+export const rrf = (lists: string[][], k = 60): { id: string; score: number }[] => {
   const scores = new Map<string, number>();
   for (const list of lists) {
     [...new Set(list)].forEach((id, i) => {
@@ -8,4 +8,4 @@ export function rrf(lists: string[][], k = 60): { id: string; score: number }[] 
   return [...scores]
     .map(([id, score]) => ({ id, score }))
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-}
+};

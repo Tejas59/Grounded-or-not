@@ -4,29 +4,9 @@ import { HttpError } from "../../middleware/errors";
 import { looksLikePdf } from "../../integrations/pdf";
 import { DocumentModel, DocumentVersion } from "./document.model";
 import { enqueueIngestion, newLease } from "./ingestion.service";
+import type { DocumentSummary, DocRow, UploadResult } from "../../types/documents";
 
-export interface DocumentSummary {
-  id: string;
-  title: string;
-  status: "PROCESSING" | "READY" | "FAILED" | "DELETING";
-  activeVersionNumber: number | null;
-  pendingVersionNumber: number | null;
-  pageCount: number | null;
-  error: string | null;
-  updatedAt: string;
-}
-
-type DocRow = {
-  _id: Types.ObjectId;
-  title: string;
-  status: DocumentSummary["status"];
-  activeVersionId?: Types.ObjectId | null;
-  pendingVersionId?: Types.ObjectId | null;
-  error?: string | null;
-  updatedAt: Date;
-};
-
-async function toSummaries(docs: DocRow[]): Promise<DocumentSummary[]> {
+const toSummaries = async (docs: DocRow[]): Promise<DocumentSummary[]> => {
   const versionIds = docs.flatMap((d) => [d.activeVersionId, d.pendingVersionId]).filter(Boolean);
   const versions = await DocumentVersion.find({ _id: { $in: versionIds } }, { versionNumber: 1, pageCount: 1 }).lean();
   const byId = new Map(versions.map((v) => [String(v._id), v]));
@@ -44,29 +24,24 @@ async function toSummaries(docs: DocRow[]): Promise<DocumentSummary[]> {
       updatedAt: d.updatedAt.toISOString(),
     };
   });
-}
+};
 
-export async function listDocuments(userId: string): Promise<DocumentSummary[]> {
+export const listDocuments = async (userId: string): Promise<DocumentSummary[]> => {
   const docs = await DocumentModel.find({ userId, status: { $ne: "DELETING" } })
     .sort({ updatedAt: -1 })
     .lean<DocRow[]>();
   return toSummaries(docs);
-}
+};
 
-function titleFrom(originalname: string): string {
+const titleFrom = (originalname: string): string => {
   const name = Buffer.from(originalname, "latin1").toString("utf8");
   return name.replace(/\.pdf$/i, "").trim().slice(0, 200) || "Untitled document";
-}
+};
 
-export interface UploadResult {
-  summary: DocumentSummary;
-  duplicate: boolean;
-}
-
-export async function createDocumentFromUpload(
+export const createDocumentFromUpload = async (
   userId: string,
   file: Express.Multer.File | undefined,
-): Promise<UploadResult> {
+): Promise<UploadResult> => {
   if (!file) throw new HttpError(400, "Attach a PDF in the 'file' field");
   if (!looksLikePdf(file.buffer)) throw new HttpError(400, "Only PDF files are supported");
 
@@ -109,4 +84,4 @@ export async function createDocumentFromUpload(
   });
 
   return { summary: (await toSummaries([doc.toObject() as DocRow]))[0]!, duplicate: false };
-}
+};

@@ -3,8 +3,8 @@
 import { MessageSquarePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ChatSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { ChatSidebarProps } from "@/types/chat-components";
 
 export const ChatSidebar = ({
   sessions,
@@ -12,13 +12,7 @@ export const ChatSidebar = ({
   onSelect,
   onNew,
   onDelete,
-}: {
-  sessions: ChatSession[] | null;
-  activeId: string | null;
-  onSelect: (id: string) => void;
-  onNew: () => void;
-  onDelete: (id: string) => void;
-}) => {
+}: ChatSidebarProps) => {
   return (
     <aside className="hidden min-h-0 flex-col gap-2 md:flex">
       <Button variant="outline" onClick={onNew} className="justify-start">

@@ -1,32 +1,6 @@
-export interface EvidenceChunk {
-  chunkId: string;
-  documentId: string;
-  documentTitle: string;
-  versionNumber: number;
-  pageNumber: number;
-  text: string;
-}
+import type { EvidenceChunk, ModelAnswer, FinalAnswer } from "../../types/grounding";
 
-export interface ModelAnswer {
-  answer: string;
-  citations: string[];
-  insufficientEvidence: boolean;
-}
-
-export interface CitationSnapshot {
-  chunkId: string;
-  documentId: string;
-  documentTitle: string;
-  versionNumber: number;
-  pageNumber: number;
-  excerpt: string;
-}
-
-export interface FinalAnswer {
-  answer: string;
-  citations: CitationSnapshot[];
-  insufficientEvidence: boolean;
-}
+export type { EvidenceChunk } from "../../types/grounding";
 
 export const NO_EVIDENCE_ANSWER =
   "I couldn't find this in your documents. Try rephrasing, or check that the right documents are included in this chat.";
@@ -34,13 +8,13 @@ export const NO_EVIDENCE_ANSWER =
 const EXCERPT_CHARS = 320;
 const label = (i: number) => `S${i + 1}`;
 
-function escapeSourceText(text: string): string {
+const escapeSourceText = (text: string): string => {
   return text.replace(/<\/?\s*source/gi, (m) => m.replace("<", "&lt;"));
-}
+};
 
 const attr = (v: string) => v.replace(/["<>]/g, "");
 
-export function buildSourcesBlock(chunks: EvidenceChunk[]): string {
+export const buildSourcesBlock = (chunks: EvidenceChunk[]): string => {
   return chunks
     .map(
       (c, i) =>
@@ -48,7 +22,7 @@ export function buildSourcesBlock(chunks: EvidenceChunk[]): string {
         `${escapeSourceText(c.text)}\n</source>`,
     )
     .join("\n\n");
-}
+};
 
 export const SYSTEM_INSTRUCTION = `You are DocuChat, an assistant that answers questions using ONLY the user's documents.
 
@@ -60,14 +34,14 @@ Rules:
 - Conversation history only helps you understand the question; facts must still come from the sources.
 - Be concise and direct. Answer in the language of the question. Quote exact values (numbers, units, codes) as written.`;
 
-function excerpt(text: string): string {
+const excerpt = (text: string): string => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS).replace(/\s+\S*$/, "")}…`;
-}
+};
 
 const MARKER = /\[\s*(s\d+(?:\s*[,;]\s*s\d+)*)\s*\]/gi;
 
-export function finalizeAnswer(raw: ModelAnswer, chunks: EvidenceChunk[]): FinalAnswer {
+export const finalizeAnswer = (raw: ModelAnswer, chunks: EvidenceChunk[]): FinalAnswer => {
   const byLabel = new Map(chunks.map((c, i) => [label(i), c]));
   const normalize = (l: string) => l.trim().toUpperCase();
 
@@ -116,4 +90,4 @@ export function finalizeAnswer(raw: ModelAnswer, chunks: EvidenceChunk[]): Final
     }),
     insufficientEvidence: false,
   };
-}
+};

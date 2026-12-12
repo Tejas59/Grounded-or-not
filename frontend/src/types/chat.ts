@@ -1,26 +1,3 @@
-export type DocumentStatus = "PROCESSING" | "READY" | "FAILED" | "DELETING";
-
-export interface User {
-  id: string;
-  email: string;
-}
-
-export interface AuthResponse {
-  token: string;
-  user: User;
-}
-
-export interface DocumentSummary {
-  id: string;
-  title: string;
-  status: DocumentStatus;
-  activeVersionNumber: number | null;
-  pendingVersionNumber: number | null;
-  pageCount: number | null;
-  error: string | null;
-  updatedAt: string;
-}
-
 export interface Citation {
   chunkId: string;
   documentId: string;

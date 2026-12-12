@@ -1,8 +1,12 @@
 import { Pinecone } from "@pinecone-database/pinecone";
 import { env } from "../config/env";
 
-async function main() {
-  if (!env.PINECONE_API_KEY) throw new Error("Set PINECONE_API_KEY in backend/.env first");
+const main = async () => {
+  if (!env.PINECONE_API_KEY) {
+    console.error("Set PINECONE_API_KEY in backend/.env first");
+    process.exitCode = 1;
+    return;
+  }
   const pc = new Pinecone({ apiKey: env.PINECONE_API_KEY });
   const spec = { serverless: { cloud: env.PINECONE_CLOUD, region: env.PINECONE_REGION } };
 
@@ -20,10 +24,12 @@ async function main() {
   const dense = await pc.indexes.describe(env.PINECONE_DENSE_INDEX);
   const dims = (dense as { dimension?: number }).dimension;
   if (dims !== undefined && dims !== env.EMBEDDING_DIMENSIONS) {
-    throw new Error(
+    console.error(
       `"${env.PINECONE_DENSE_INDEX}" has dimension ${dims} but EMBEDDING_DIMENSIONS=${env.EMBEDDING_DIMENSIONS}. ` +
         "An index's dimension can't change: delete it or use a new name.",
     );
+    process.exitCode = 1;
+    return;
   }
 
   if (env.HYBRID_SEARCH) {
@@ -41,9 +47,9 @@ async function main() {
   }
 
   console.log("Pinecone is ready.");
-}
+};
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
+main().catch(() => {
+  console.error("Pinecone setup failed. Check the API key, region, and index settings.");
+  process.exitCode = 1;
 });

@@ -1,11 +1,7 @@
 import { getToken, setToken } from "./auth";
-import type {
-  AuthResponse,
-  ChatMessage,
-  ChatSession,
-  DocumentSummary,
-  SendMessageResponse,
-} from "./types";
+import type { AuthResponse } from "@/types/auth";
+import type { DocumentSummary } from "@/types/documents";
+import type { ChatMessage, ChatSession, SendMessageResponse } from "@/types/chat";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 

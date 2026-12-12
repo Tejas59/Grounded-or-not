@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { setToken } from "@/lib/auth";
+import type { AuthFormProps } from "@/types/auth-components";
 
-export const AuthForm = ({ mode }: { mode: "login" | "signup" }) => {
+export const AuthForm = ({ mode }: AuthFormProps) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -4,6 +4,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import type { ComposerProps } from "@/types/chat-components";
 
 const MAX = 2000;
 
@@ -12,12 +13,7 @@ export const Composer = ({
   onChange,
   onSubmit,
   disabled,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: (text: string) => void;
-  disabled: boolean;
-}) => {
+}: ComposerProps) => {
   const text = value.trim();
   const canSend = !disabled && text.length > 0 && value.length <= MAX;
 

@@ -3,8 +3,9 @@ import { FileText, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { DocumentSummary } from "@/lib/types";
+import type { DocumentSummary } from "@/types/documents";
 import { StatusBadge } from "./status-badge";
+import type { DocumentListProps } from "@/types/document-components";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -19,7 +20,7 @@ function details(doc: DocumentSummary): string {
   return parts.join(" · ");
 }
 
-export const DocumentList = ({ documents }: { documents: DocumentSummary[] }) => {
+export const DocumentList = ({ documents }: DocumentListProps) => {
   if (documents.length === 0) {
     return (
       <Card>

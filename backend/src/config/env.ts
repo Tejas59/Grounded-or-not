@@ -26,7 +26,7 @@ const schema = z.object({
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIMENSIONS: z.coerce.number().default(768),
 
-  MAX_UPLOAD_MB: z.coerce.number().default(15),
+  MAX_UPLOAD_MB: z.coerce.number().positive().default(15),
   MAX_PDF_PAGES: z.coerce.number().int().positive().default(300),
 });
 

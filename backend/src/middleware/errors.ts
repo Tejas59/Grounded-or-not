@@ -15,7 +15,7 @@ export const notFound: RequestHandler = (_req, res) => {
   res.status(404).json({ error: "Not found" });
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message });
     return;
@@ -29,6 +29,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: err.issues[0]?.message ?? "Invalid request" });
     return;
   }
-  console.error(err instanceof Error ? err.stack : err);
+  console.error("Unhandled API error", { method: req.method });
   res.status(500).json({ error: "Internal server error" });
 };

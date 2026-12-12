@@ -5,6 +5,7 @@ import { extractPages, PdfError } from "../../integrations/pdf";
 import { deleteChunks, upsertChunks } from "../../integrations/pinecone";
 import { chunkPages } from "../rag/chunker";
 import { Chunk, DocumentModel, DocumentVersion } from "./document.model";
+import type { IngestJob } from "../../types/ingestion";
 
 
 export const CHUNKER_VERSION = 1;
@@ -17,16 +18,9 @@ const INTERRUPTED = "Processing was interrupted (server restart or crash). Pleas
 
 export const newLease = () => new Date(Date.now() + LEASE_MS);
 
-export interface IngestJob {
-  userId: string;
-  documentId: string;
-  versionId: string;
-  bytes: Buffer;
-}
-
 let running = 0;
 const waiting: (() => void)[] = [];
-async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+const withSlot = async <T>(fn: () => Promise<T>): Promise<T> => {
   if (running >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve));
   running++;
   try {
@@ -35,23 +29,23 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
     running--;
     waiting.shift()?.();
   }
-}
+};
 
-export function enqueueIngestion(job: IngestJob): void {
+export const enqueueIngestion = (job: IngestJob): void => {
   const renew = setInterval(() => {
     DocumentVersion.updateOne({ _id: job.versionId, status: "PROCESSING" }, { leaseUntil: newLease() }).catch(
-      (err) => console.error(`Lease renewal failed for version ${job.versionId}:`, err?.message),
+      () => console.error(`Lease renewal failed for version ${job.versionId}`),
     );
   }, RENEW_EVERY_MS);
 
   void withSlot(() => ingestVersion(job))
-    .catch((err) => console.error(`Ingestion crashed for version ${job.versionId}:`, err))
+    .catch(() => console.error(`Ingestion crashed for version ${job.versionId}`))
     .finally(() => clearInterval(renew));
-}
+};
 
 class NoTextError extends Error {}
 
-export async function ingestVersion({ userId, documentId, versionId, bytes }: IngestJob): Promise<void> {
+export const ingestVersion = async ({ userId, documentId, versionId, bytes }: IngestJob): Promise<void> => {
   const started = Date.now();
   try {
     const { pageCount, pages } = await extractPages(bytes, env.MAX_PDF_PAGES);
@@ -108,25 +102,25 @@ export async function ingestVersion({ userId, documentId, versionId, bytes }: In
           ? "No extractable text found. Scanned (image-only) PDFs aren't supported yet."
           : GENERIC_FAILURE;
     if (!(err instanceof PdfError || err instanceof NoTextError)) {
-      console.error(`Ingestion failed for version ${versionId}:`, err instanceof Error ? err.message : err);
+      console.error(`Ingestion failed for version ${versionId}`);
     }
     await failVersion(userId, documentId, versionId, message, {});
   }
-}
+};
 
-export async function purgeVersionArtifacts(userId: string, versionId: string): Promise<void> {
+export const purgeVersionArtifacts = async (userId: string, versionId: string): Promise<void> => {
   const ids = (await Chunk.find({ versionId }, { _id: 1 }).lean()).map((c) => String(c._id));
   if (ids.length) await deleteChunks(userId, ids);
   await Chunk.deleteMany({ versionId });
-}
+};
 
-async function failVersion(
+const failVersion = async (
   userId: string,
   documentId: string,
   versionId: string,
   message: string,
   extra: Record<string, unknown>,
-): Promise<boolean> {
+): Promise<boolean> => {
   const claimed = await DocumentVersion.findOneAndUpdate(
     { _id: versionId, status: "PROCESSING", ...extra },
     { status: "FAILED", error: message, leaseUntil: null },
@@ -135,8 +129,8 @@ async function failVersion(
 
   try {
     await purgeVersionArtifacts(userId, versionId);
-  } catch (err) {
-    console.error(`Cleanup failed for version ${versionId}:`, err instanceof Error ? err.message : err);
+  } catch {
+    console.error(`Cleanup failed for version ${versionId}`);
   }
   const doc = await DocumentModel.findOne({ _id: documentId, pendingVersionId: versionId });
   if (doc && doc.status !== "DELETING") {
@@ -146,9 +140,9 @@ async function failVersion(
     await doc.save();
   }
   return true;
-}
+};
 
-export async function sweepExpiredIngestions(): Promise<void> {
+export const sweepExpiredIngestions = async (): Promise<void> => {
   const expired = { $or: [{ leaseUntil: { $lt: new Date() } }, { leaseUntil: null }] };
   const stuck = await DocumentVersion.find({ status: "PROCESSING", ...expired }).lean();
   let failed = 0;
@@ -157,10 +151,10 @@ export async function sweepExpiredIngestions(): Promise<void> {
     if (ok) failed++;
   }
   if (failed) console.warn(`Marked ${failed} interrupted ingestion(s) as failed`);
-}
+};
 
-export function startIngestionSweeper(): void {
-  const run = () => sweepExpiredIngestions().catch((err) => console.error("Ingestion sweep failed:", err?.message));
+export const startIngestionSweeper = (): void => {
+  const run = () => sweepExpiredIngestions().catch(() => console.error("Ingestion sweep failed"));
   void run();
   setInterval(run, SWEEP_EVERY_MS).unref();
-}
+};

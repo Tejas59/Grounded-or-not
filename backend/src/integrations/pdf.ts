@@ -1,15 +1,12 @@
+import type { ExtractedPdf } from "../types/pdf";
+
 export class PdfError extends Error {}
 
-export interface ExtractedPdf {
-  pageCount: number;
-  pages: string[];
-}
-
-export function looksLikePdf(bytes: Buffer): boolean {
+export const looksLikePdf = (bytes: Buffer): boolean => {
   return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
-}
+};
 
-export function normalizePageText(text: string): string {
+export const normalizePageText = (text: string): string => {
   return text
     .replace(/\u0000/g, "")
     .replace(/\r\n?/g, "\n")
@@ -17,9 +14,9 @@ export function normalizePageText(text: string): string {
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
+};
 
-export async function extractPages(bytes: Buffer, maxPages: number): Promise<ExtractedPdf> {
+export const extractPages = async (bytes: Buffer, maxPages: number): Promise<ExtractedPdf> => {
   const { getDocumentProxy, extractText } = await import("unpdf");
 
   let pdf;
@@ -40,4 +37,4 @@ export async function extractPages(bytes: Buffer, maxPages: number): Promise<Ext
   } finally {
     await pdf.cleanup();
   }
-}
+};

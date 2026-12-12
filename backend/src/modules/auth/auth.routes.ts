@@ -12,11 +12,11 @@ const credentials = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
 });
 
-function issueToken(id: string, email: string) {
+const issueToken = (id: string, email: string) => {
   return jwt.sign({ sub: id, email }, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
   });
-}
+};
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 });
 

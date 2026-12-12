@@ -1,17 +1,15 @@
 import { env } from "../../config/env";
 import { queryDense, querySparse } from "../../integrations/pinecone";
 import { rrf } from "./rrf";
-import type { DenseEmbedder, Hit, Retriever, SearchScope } from "./types";
+import type { DenseEmbedder, Hit, Retriever } from "../../types/retrieval";
 
 const CANDIDATES_PER_INDEX = 40;
 
-export class HybridRetriever implements Retriever {
-  constructor(private readonly embedder: DenseEmbedder) {}
-
-  async search(query: string, scope: SearchScope, limit: number): Promise<Hit[]> {
+export const createHybridRetriever = (embedder: DenseEmbedder): Retriever => ({
+  search: async (query, scope, limit) => {
     if (scope.activeVersionIds.length === 0) return [];
 
-    const densePromise = this.embedder
+    const densePromise = embedder
       .embedQuery(query)
       .then((vector) => queryDense(scope.userId, vector, scope.activeVersionIds, CANDIDATES_PER_INDEX));
     const sparsePromise = env.HYBRID_SEARCH
@@ -20,10 +18,10 @@ export class HybridRetriever implements Retriever {
 
     const [dense, sparse] = await Promise.allSettled([densePromise, sparsePromise]);
     if (dense.status === "rejected") throw dense.reason;
-    if (sparse.status === "rejected") console.warn("Sparse search failed; using dense results only:", sparse.reason);
+    if (sparse.status === "rejected") console.warn("Sparse search failed; using dense results only");
 
     const lists = [dense.value.map((h) => h.id)];
     if (sparse.status === "fulfilled" && sparse.value.length) lists.push(sparse.value.map((h) => h.id));
     return rrf(lists).slice(0, limit);
-  }
-}
+  },
+});

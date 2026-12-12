@@ -6,15 +6,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
-import type { DocumentSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { UploadDropzoneProps, UploadNotice } from "@/types/document-components";
 
 const MAX_MB = 15;
-
-interface UploadNotice {
-  kind: "error" | "info";
-  text: string;
-}
 
 function validate(file: File): string | null {
   const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -26,10 +21,7 @@ function validate(file: File): string | null {
 export const UploadDropzone = ({
   existingIds,
   onUploaded,
-}: {
-  existingIds: Set<string>;
-  onUploaded: (doc: DocumentSummary) => void;
-}) => {
+}: UploadDropzoneProps) => {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);

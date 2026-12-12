@@ -2,36 +2,19 @@ import { Type, type Schema } from "@google/genai";
 import { Types } from "mongoose";
 import { generateJson, generateText, geminiEmbedder } from "../../integrations/gemini";
 import { Chunk, DocumentModel, DocumentVersion } from "../documents/document.model";
-import {
-  buildSourcesBlock,
-  finalizeAnswer,
-  SYSTEM_INSTRUCTION,
-  type EvidenceChunk,
-  type FinalAnswer,
-  type ModelAnswer,
-} from "./grounding";
-import { HybridRetriever } from "./hybrid-retriever";
+import { buildSourcesBlock, finalizeAnswer, SYSTEM_INSTRUCTION } from "./grounding";
+import { createHybridRetriever } from "./hybrid-retriever";
+import type { HistoryTurn, ScopedDocument } from "../../types/rag";
+import type { EvidenceChunk, FinalAnswer, ModelAnswer } from "../../types/grounding";
 
 const FUSED_CANDIDATES = 20;
 const MAX_EVIDENCE = 6;
 const EVIDENCE_CHAR_BUDGET = 12_000;
 const HISTORY_TURNS = 6;
 
-const retriever = new HybridRetriever(geminiEmbedder);
+const retriever = createHybridRetriever(geminiEmbedder);
 
-export interface HistoryTurn {
-  role: "user" | "assistant";
-  content: string;
-}
-
-interface ScopedDocument {
-  documentId: string;
-  title: string;
-  versionId: string;
-  versionNumber: number;
-}
-
-export async function resolveScope(userId: string, documentIds: Types.ObjectId[]): Promise<ScopedDocument[]> {
+export const resolveScope = async (userId: string, documentIds: Types.ObjectId[]): Promise<ScopedDocument[]> => {
   const docs = await DocumentModel.find(
     {
       userId,
@@ -54,12 +37,12 @@ export async function resolveScope(userId: string, documentIds: Types.ObjectId[]
       versionId: String(d.activeVersionId),
       versionNumber: numberOf.get(String(d.activeVersionId))!,
     }));
-}
+};
 
 const REWRITE_SYSTEM = `Rewrite the user's latest message as one standalone search query for their documents, using the conversation for context (resolve "it", "that", "the second one", etc.).
 Keep names, numbers, units, model numbers and codes exactly as written. Output only the query, nothing else.`;
 
-async function standaloneQuery(question: string, history: HistoryTurn[]): Promise<string> {
+const standaloneQuery = async (question: string, history: HistoryTurn[]): Promise<string> => {
   if (history.length === 0) return question;
   const convo = history.map((t) => `${t.role}: ${t.content.slice(0, 600)}`).join("\n");
   try {
@@ -68,7 +51,7 @@ async function standaloneQuery(question: string, history: HistoryTurn[]): Promis
   } catch {
     return question;
   }
-}
+};
 
 const ANSWER_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -80,12 +63,12 @@ const ANSWER_SCHEMA: Schema = {
   required: ["answer", "citations", "insufficientEvidence"],
 };
 
-export async function answerQuestion(
+export const answerQuestion = async (
   userId: string,
   documentIds: Types.ObjectId[],
   question: string,
   history: HistoryTurn[],
-): Promise<FinalAnswer & { scopeEmpty: boolean }> {
+): Promise<FinalAnswer & { scopeEmpty: boolean }> => {
   const scope = await resolveScope(userId, documentIds);
   if (scope.length === 0) {
     return {
@@ -147,4 +130,4 @@ export async function answerQuestion(
     ),
     scopeEmpty: false,
   };
-}
+};

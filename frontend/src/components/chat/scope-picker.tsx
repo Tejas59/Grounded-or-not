@@ -4,7 +4,8 @@ import { ChevronDown, Files } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { DocumentSummary } from "@/lib/types";
+import type { DocumentSummary } from "@/types/documents";
+import type { ScopePickerProps } from "@/types/chat-components";
 
 export function scopeLabel(selected: string[], documents: DocumentSummary[]): string {
   if (selected.length === 0) return "All documents";
@@ -17,12 +18,7 @@ export const ScopePicker = ({
   selected,
   onChange,
   readOnly,
-}: {
-  documents: DocumentSummary[];
-  selected: string[];
-  onChange: (ids: string[]) => void;
-  readOnly?: boolean;
-}) => {
+}: ScopePickerProps) => {
   const label = scopeLabel(selected, documents);
 
   if (readOnly) {

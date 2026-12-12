@@ -1,6 +1,7 @@
 import { LoaderCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { DocumentStatus } from "@/lib/types";
+import type { DocumentStatus } from "@/types/documents";
+import type { StatusBadgeProps } from "@/types/document-components";
 
 const config: Record<
   DocumentStatus,
@@ -12,7 +13,7 @@ const config: Record<
   DELETING: { label: "Deleting", variant: "secondary" },
 };
 
-export const StatusBadge = ({ status }: { status: DocumentStatus }) => {
+export const StatusBadge = ({ status }: StatusBadgeProps) => {
   const { label, variant, className } = config[status];
   return (
     <Badge variant={variant} className={className}>
