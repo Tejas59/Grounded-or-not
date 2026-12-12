@@ -4,7 +4,7 @@ import { FileText } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Citation } from "@/lib/types";
 
-export function CitationChip({ n, citation }: { n: number; citation: Citation }) {
+export const CitationChip = ({ n, citation }: { n: number; citation: Citation }) => {
   return (
     <Popover>
       <PopoverTrigger
@@ -19,9 +19,9 @@ export function CitationChip({ n, citation }: { n: number; citation: Citation })
       </PopoverContent>
     </Popover>
   );
-}
+};
 
-export function SourceHeading({ citation }: { citation: Citation }) {
+export const SourceHeading = ({ citation }: { citation: Citation }) => {
   return (
     <p className="flex items-center gap-1.5 text-sm font-medium">
       <FileText className="size-4 shrink-0 text-muted-foreground" />
@@ -31,9 +31,9 @@ export function SourceHeading({ citation }: { citation: Citation }) {
       </span>
     </p>
   );
-}
+};
 
-export function CitedText({ text, citations }: { text: string; citations: Citation[] }) {
+export const CitedText = ({ text, citations }: { text: string; citations: Citation[] }) => {
   const parts = text.split(/(\[\d+\])/g);
   return (
     <p className="text-sm leading-relaxed whitespace-pre-wrap">
@@ -44,4 +44,4 @@ export function CitedText({ text, citations }: { text: string; citations: Citati
       })}
     </p>
   );
-}
+};

@@ -12,7 +12,7 @@ const config: Record<
   DELETING: { label: "Deleting", variant: "secondary" },
 };
 
-export function StatusBadge({ status }: { status: DocumentStatus }) {
+export const StatusBadge = ({ status }: { status: DocumentStatus }) => {
   const { label, variant, className } = config[status];
   return (
     <Badge variant={variant} className={className}>
@@ -20,4 +20,4 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
       {label}
     </Badge>
   );
-}
+};

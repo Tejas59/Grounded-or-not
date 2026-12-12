@@ -1,5 +1,7 @@
 import { AuthForm } from "@/components/auth-form";
 
-export default function SignupPage() {
+const SignupPage = () => {
   return <AuthForm mode="signup" />;
-}
+};
+
+export default SignupPage;

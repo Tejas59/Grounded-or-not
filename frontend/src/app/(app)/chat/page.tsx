@@ -24,7 +24,7 @@ const SUGGESTIONS = [
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
-export default function ChatPage() {
+const ChatPage = () => {
   const router = useRouter();
   const activeId = useSearchParams().get("session");
   const { documents } = useDocuments();
@@ -202,4 +202,6 @@ export default function ChatPage() {
       </Card>
     </section>
   );
-}
+};
+
+export default ChatPage;

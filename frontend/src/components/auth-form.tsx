@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export const AuthForm = ({ mode }: { mode: "login" | "signup" }) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -90,4 +90,4 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </form>
     </Card>
   );
-}
+};

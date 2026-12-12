@@ -5,7 +5,7 @@ import { browser } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useToken } from "@/lib/use-token";
 
-export function AuthGate({ children }: { children: ReactNode }) {
+export const AuthGate = ({ children }: { children: ReactNode }) => {
   use(browser("The auth token is stored in localStorage."));
   const token = useToken();
   const router = useRouter();
@@ -16,4 +16,4 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (!token) return null;
   return <>{children}</>;
-}
+};

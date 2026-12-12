@@ -12,7 +12,7 @@ const links = [
   { href: "/chat", label: "Chat", icon: MessageSquare },
 ];
 
-export function NavBar() {
+export const NavBar = () => {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -48,4 +48,4 @@ export function NavBar() {
       </nav>
     </header>
   );
-}
+};

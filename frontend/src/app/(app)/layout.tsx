@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AuthGate } from "@/components/auth-gate";
 import { NavBar } from "@/components/nav-bar";
 
-export default function AppLayout({ children }: LayoutProps<"/">) {
+const AppLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <Suspense fallback={<p className="p-8 text-sm text-muted-foreground">Loading…</p>}>
       <AuthGate>
@@ -13,4 +13,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </AuthGate>
     </Suspense>
   );
-}
+};
+
+export default AppLayout;

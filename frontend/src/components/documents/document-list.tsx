@@ -19,7 +19,7 @@ function details(doc: DocumentSummary): string {
   return parts.join(" · ");
 }
 
-export function DocumentList({ documents }: { documents: DocumentSummary[] }) {
+export const DocumentList = ({ documents }: { documents: DocumentSummary[] }) => {
   if (documents.length === 0) {
     return (
       <Card>
@@ -62,9 +62,9 @@ export function DocumentList({ documents }: { documents: DocumentSummary[] }) {
       </ul>
     </Card>
   );
-}
+};
 
-export function DocumentListSkeleton() {
+export const DocumentListSkeleton = () => {
   return (
     <Card className="py-0">
       <ul className="divide-y">
@@ -80,4 +80,4 @@ export function DocumentListSkeleton() {
       </ul>
     </Card>
   );
-}
+};

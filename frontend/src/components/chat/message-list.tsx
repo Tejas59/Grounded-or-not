@@ -7,7 +7,7 @@ import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CitationChip, CitedText } from "./citation-chip";
 
-function UserBubble({ content }: { content: string }) {
+const UserBubble = ({ content }: { content: string }) => {
   return (
     <div className="flex justify-end">
       <p className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
@@ -15,9 +15,9 @@ function UserBubble({ content }: { content: string }) {
       </p>
     </div>
   );
-}
+};
 
-function AssistantMessage({ message }: { message: ChatMessage }) {
+const AssistantMessage = ({ message }: { message: ChatMessage }) => {
   if (message.insufficientEvidence) {
     return (
       <div className="flex max-w-[85%] gap-2 rounded-2xl rounded-bl-sm border border-dashed px-4 py-3 text-sm text-muted-foreground">
@@ -45,9 +45,9 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
       )}
     </div>
   );
-}
+};
 
-export function MessageList({ messages, pendingQuestion }: { messages: ChatMessage[]; pendingQuestion: string | null }) {
+export const MessageList = ({ messages, pendingQuestion }: { messages: ChatMessage[]; pendingQuestion: string | null }) => {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -71,4 +71,4 @@ export function MessageList({ messages, pendingQuestion }: { messages: ChatMessa
       <div ref={end} />
     </div>
   );
-}
+};

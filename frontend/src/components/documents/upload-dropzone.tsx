@@ -23,13 +23,13 @@ function validate(file: File): string | null {
   return null;
 }
 
-export function UploadDropzone({
+export const UploadDropzone = ({
   existingIds,
   onUploaded,
 }: {
   existingIds: Set<string>;
   onUploaded: (doc: DocumentSummary) => void;
-}) {
+}) => {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -123,4 +123,4 @@ export function UploadDropzone({
       </div>
     </div>
   );
-}
+};

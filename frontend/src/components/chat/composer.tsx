@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 const MAX = 2000;
 
-export function Composer({
+export const Composer = ({
   value,
   onChange,
   onSubmit,
@@ -17,7 +17,7 @@ export function Composer({
   onChange: (v: string) => void;
   onSubmit: (text: string) => void;
   disabled: boolean;
-}) {
+}) => {
   const text = value.trim();
   const canSend = !disabled && text.length > 0 && value.length <= MAX;
 
@@ -54,4 +54,4 @@ export function Composer({
       )}
     </form>
   );
-}
+};

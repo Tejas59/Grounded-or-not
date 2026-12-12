@@ -1,13 +1,16 @@
 "use client";
 
 import { CircleX, RotateCw } from "lucide-react";
-import { DocumentList, DocumentListSkeleton } from "@/components/documents/document-list";
+import {
+  DocumentList,
+  DocumentListSkeleton,
+} from "@/components/documents/document-list";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useDocuments } from "@/lib/use-documents";
 
-export default function DocumentsPage() {
+const DocumentsPage = () => {
   const { documents, error, refresh, upsertLocal } = useDocuments();
   const existingIds = new Set((documents ?? []).map((d) => d.id));
 
@@ -16,7 +19,8 @@ export default function DocumentsPage() {
       <div className="space-y-1">
         <h1 className="font-heading text-2xl font-semibold">Documents</h1>
         <p className="text-sm text-muted-foreground">
-          Your private library. Only you can search these files, and answers cite the page they came from.
+          Your private library. Only you can search these files, and answers
+          cite the page they came from.
         </p>
       </div>
 
@@ -35,7 +39,13 @@ export default function DocumentsPage() {
         </Alert>
       )}
 
-      {documents === null ? !error && <DocumentListSkeleton /> : <DocumentList documents={documents} />}
+      {documents === null ? (
+        !error && <DocumentListSkeleton />
+      ) : (
+        <DocumentList documents={documents} />
+      )}
     </section>
   );
-}
+};
+
+export default DocumentsPage;

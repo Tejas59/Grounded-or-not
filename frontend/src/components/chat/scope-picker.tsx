@@ -2,7 +2,7 @@
 
 import { ChevronDown, Files } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import Checkbox from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DocumentSummary } from "@/lib/types";
 
@@ -12,7 +12,7 @@ export function scopeLabel(selected: string[], documents: DocumentSummary[]): st
   return `${selected.length} documents`;
 }
 
-export function ScopePicker({
+export const ScopePicker = ({
   documents,
   selected,
   onChange,
@@ -22,7 +22,7 @@ export function ScopePicker({
   selected: string[];
   onChange: (ids: string[]) => void;
   readOnly?: boolean;
-}) {
+}) => {
   const label = scopeLabel(selected, documents);
 
   if (readOnly) {
@@ -60,4 +60,4 @@ export function ScopePicker({
       </PopoverContent>
     </Popover>
   );
-}
+};

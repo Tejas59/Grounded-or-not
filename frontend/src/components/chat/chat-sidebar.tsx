@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ChatSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function ChatSidebar({
+export const ChatSidebar = ({
   sessions,
   activeId,
   onSelect,
@@ -18,7 +18,7 @@ export function ChatSidebar({
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
-}) {
+}) => {
   return (
     <aside className="hidden min-h-0 flex-col gap-2 md:flex">
       <Button variant="outline" onClick={onNew} className="justify-start">
@@ -59,4 +59,4 @@ export function ChatSidebar({
       </nav>
     </aside>
   );
-}
+};
