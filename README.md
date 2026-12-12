@@ -35,6 +35,7 @@ Two serverless indexes share the same chunk ids and the same per-user namespaces
 
 - **Isolation:** namespace = `userId` in both indexes, so a query can only see that user's vectors. Every query is also filtered to the user's active `versionId`s, and chunk text is re-loaded from MongoDB scoped by `userId`.
 - **Retrieval:** both indexes are queried in parallel (top 40 each) and merged with Reciprocal Rank Fusion. If sparse search fails, the answer uses dense results only. `HYBRID_SEARCH=false` turns sparse off.
+- **New versions:** `POST /documents/:id/versions` indexes the new file while the old version keeps answering. It switches the active version atomically once indexing succeeds, then deletes the old version's chunks and vectors (the version record stays, marked `SUPERSEDED`). If the new file fails, the old version stays active.
 - **Deletion:** `DELETE /documents/:id` hides the document at once (`DELETING`), deletes its vectors by id from both indexes, deletes its chunks, versions and document row from MongoDB, and redacts chat answers that cited it. If cleanup fails part-way, a sweeper retries it. Deleting a chat removes its messages from MongoDB; Pinecone holds no chat data.
 - **Scaling note:** namespaces are counted per index (100 on the Starter plan, up to 1M on Enterprise). Beyond that, store a shard id on each user and route them to one of several index pairs.
 

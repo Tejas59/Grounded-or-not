@@ -27,7 +27,7 @@ const versionSchema = new Schema(
     chunkCount: { type: Number, default: null },
     embeddingModel: { type: String, default: null },
     chunkerVersion: { type: Number, default: null },
-    status: { type: String, enum: ["PROCESSING", "READY", "FAILED"], default: "PROCESSING" },
+    status: { type: String, enum: ["PROCESSING", "READY", "FAILED", "SUPERSEDED"], default: "PROCESSING" },
     error: { type: String, default: null },
     leaseUntil: { type: Date, default: null },
   },

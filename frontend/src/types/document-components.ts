@@ -2,8 +2,15 @@ import type { DocumentStatus, DocumentSummary } from "./documents";
 
 export interface DocumentListProps {
   documents: DocumentSummary[];
-  deletingIds: Set<string>;
+  busyIds: Set<string>;
   onDelete: (doc: DocumentSummary) => void;
+  onNewVersion: (doc: DocumentSummary, file: File) => void;
+}
+
+export interface NewVersionButtonProps {
+  doc: DocumentSummary;
+  disabled: boolean;
+  onSelect: (file: File) => void;
 }
 
 export interface StatusBadgeProps {

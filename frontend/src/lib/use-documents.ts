@@ -33,7 +33,7 @@ export function useDocuments() {
     };
   }, [apply]);
 
-  const processing = documents?.some((d) => d.status === "PROCESSING") ?? false;
+  const processing = documents?.some((d) => d.status === "PROCESSING" || d.pendingVersionNumber !== null) ?? false;
 
   useEffect(() => {
     if (!processing) return;

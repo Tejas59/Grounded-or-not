@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
-import { FileText, MessageSquare, Trash2 } from "lucide-react";
+import { useRef } from "react";
+import { FilePlus2, FileText, MessageSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DocumentSummary } from "@/types/documents";
 import { StatusBadge } from "./status-badge";
-import type { DocumentListProps } from "@/types/document-components";
+import type { DocumentListProps, NewVersionButtonProps } from "@/types/document-components";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -20,7 +23,36 @@ function details(doc: DocumentSummary): string {
   return parts.join(" · ");
 }
 
-export const DocumentList = ({ documents, deletingIds, onDelete }: DocumentListProps) => {
+const NewVersionButton = ({ doc, disabled, onSelect }: NewVersionButtonProps) => {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Upload a new version of ${doc.title}`}
+        title={disabled ? "A new version is processing" : "Upload new version"}
+        disabled={disabled}
+        onClick={() => input.current?.click()}
+      >
+        <FilePlus2 />
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf,.pdf"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onSelect(file);
+        }}
+      />
+    </>
+  );
+};
+
+export const DocumentList = ({ documents, busyIds, onDelete, onNewVersion }: DocumentListProps) => {
   if (documents.length === 0) {
     return (
       <Card>
@@ -58,12 +90,17 @@ export const DocumentList = ({ documents, deletingIds, onDelete }: DocumentListP
                 Ask questions
               </Button>
             )}
+            <NewVersionButton
+              doc={doc}
+              disabled={busyIds.has(doc.id) || doc.pendingVersionNumber !== null}
+              onSelect={(file) => onNewVersion(doc, file)}
+            />
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={`Delete ${doc.title}`}
               title="Delete document"
-              disabled={deletingIds.has(doc.id)}
+              disabled={busyIds.has(doc.id)}
               onClick={() => onDelete(doc)}
             >
               <Trash2 />

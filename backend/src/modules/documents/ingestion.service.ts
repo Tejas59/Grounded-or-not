@@ -95,6 +95,9 @@ export const ingestVersion = async ({ userId, documentId, versionId, bytes }: In
       await purgeVersionArtifacts(userId, versionId, chunkIds);
       return;
     }
+    if (activated.activeVersionId && String(activated.activeVersionId) !== versionId) {
+      await retireVersion(userId, String(activated.activeVersionId));
+    }
     console.log(`Indexed version ${versionId}: ${pageCount} pages, ${chunks.length} chunks in ${Date.now() - started}ms`);
   } catch (err) {
     const message =
@@ -126,6 +129,15 @@ export const purgeVersionArtifacts = async (
   await Chunk.deleteMany({ versionId });
 };
 
+const retireVersion = async (userId: string, versionId: string): Promise<void> => {
+  await DocumentVersion.updateOne({ _id: versionId }, { status: "SUPERSEDED" });
+  try {
+    await purgeVersionArtifacts(userId, versionId);
+  } catch {
+    console.error(`Cleanup failed for superseded version ${versionId}`);
+  }
+};
+
 const failVersion = async (
   userId: string,
   documentId: string,
@@ -147,7 +159,7 @@ const failVersion = async (
   const doc = await DocumentModel.findOne({ _id: documentId, pendingVersionId: versionId });
   if (doc && doc.status !== "DELETING") {
     doc.pendingVersionId = null;
-    doc.error = message;
+    doc.error = doc.activeVersionId ? `The new version was not applied. ${message}` : message;
     doc.status = doc.activeVersionId ? "READY" : "FAILED";
     await doc.save();
   }

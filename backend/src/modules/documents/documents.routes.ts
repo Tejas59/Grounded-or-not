@@ -2,9 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import { env } from "../../config/env";
 import { requireAuth, userId } from "../../middleware/auth";
-import { HttpError } from "../../middleware/errors";
 import { deleteDocument } from "./deletion.service";
-import { createDocumentFromUpload, listDocuments } from "./documents.service";
+import { createDocumentFromUpload, createVersionFromUpload, listDocuments } from "./documents.service";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -23,8 +22,9 @@ documentsRouter.post("/", upload.single("file"), async (req, res) => {
   res.status(duplicate ? 200 : 202).json(summary);
 });
 
-documentsRouter.post("/:id/versions", upload.single("file"), () => {
-  throw new HttpError(501, "Versioning not implemented yet");
+documentsRouter.post("/:id/versions", upload.single("file"), async (req, res) => {
+  const { summary, duplicate } = await createVersionFromUpload(userId(req), String(req.params.id), req.file);
+  res.status(duplicate ? 200 : 202).json(summary);
 });
 
 documentsRouter.delete("/:id", async (req, res) => {

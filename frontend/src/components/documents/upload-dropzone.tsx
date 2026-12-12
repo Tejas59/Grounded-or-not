@@ -6,17 +6,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
+import { MAX_UPLOAD_MB as MAX_MB, validatePdfFile as validate } from "@/lib/pdf-file";
 import { cn } from "@/lib/utils";
 import type { UploadDropzoneProps, UploadNotice } from "@/types/document-components";
-
-const MAX_MB = 15;
-
-function validate(file: File): string | null {
-  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  if (!isPdf) return `${file.name}: only PDF files are supported.`;
-  if (file.size > MAX_MB * 1024 * 1024) return `${file.name}: larger than ${MAX_MB} MB.`;
-  return null;
-}
 
 export const UploadDropzone = ({
   existingIds,
