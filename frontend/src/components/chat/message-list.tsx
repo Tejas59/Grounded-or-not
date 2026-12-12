@@ -3,12 +3,10 @@
 import { useEffect, useRef } from "react";
 import { Info } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ChatMessage } from "@/types/chat";
-import { cn } from "@/lib/utils";
 import { CitationChip, CitedText } from "./citation-chip";
-import type { MessageListProps } from "@/types/chat-components";
+import type { AssistantMessageProps, MessageListProps, UserBubbleProps } from "@/types/chat-components";
 
-const UserBubble = ({ content }: { content: string }) => {
+const UserBubble = ({ content }: UserBubbleProps) => {
   return (
     <div className="flex justify-end">
       <p className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
@@ -18,7 +16,7 @@ const UserBubble = ({ content }: { content: string }) => {
   );
 };
 
-const AssistantMessage = ({ message }: { message: ChatMessage }) => {
+const AssistantMessage = ({ message }: AssistantMessageProps) => {
   if (message.insufficientEvidence || message.redacted) {
     return (
       <div className="flex max-w-[85%] gap-2 rounded-2xl rounded-bl-sm border border-dashed px-4 py-3 text-sm text-muted-foreground">
@@ -62,7 +60,7 @@ export const MessageList = ({ messages, pendingQuestion }: MessageListProps) => 
       {pendingQuestion !== null && (
         <>
           <UserBubble content={pendingQuestion} />
-          <div className={cn("max-w-[85%] space-y-2 rounded-2xl rounded-bl-sm border bg-card px-4 py-3")} aria-live="polite">
+          <div className="max-w-[85%] space-y-2 rounded-2xl rounded-bl-sm border bg-card px-4 py-3" aria-live="polite">
             <p className="text-xs text-muted-foreground">Searching your documents…</p>
             <Skeleton className="h-3 w-64" />
             <Skeleton className="h-3 w-48" />

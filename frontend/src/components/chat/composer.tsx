@@ -17,24 +17,24 @@ export const Composer = ({
   const text = value.trim();
   const canSend = !disabled && text.length > 0 && value.length <= MAX;
 
-  function submit(e?: FormEvent) {
+  const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
     if (canSend) onSubmit(text);
-  }
+  };
 
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      submit();
+      handleSubmit();
     }
-  }
+  };
 
   return (
-    <form onSubmit={submit} className="relative">
+    <form onSubmit={handleSubmit} className="relative">
       <Textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={onKeyDown}
+        onKeyDown={handleKeyDown}
         placeholder="Ask a question about your documents…"
         aria-label="Your question"
         rows={2}

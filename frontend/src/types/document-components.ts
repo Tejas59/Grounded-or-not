@@ -13,6 +13,12 @@ export interface NewVersionButtonProps {
   onSelect: (file: File) => void;
 }
 
+export interface StatusBadgeStyle {
+  label: string;
+  variant: "outline" | "secondary" | "destructive";
+  className?: string;
+}
+
 export interface StatusBadgeProps {
   status: DocumentStatus;
 }

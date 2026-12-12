@@ -7,11 +7,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { DocumentSummary } from "@/types/documents";
 import type { ScopePickerProps } from "@/types/chat-components";
 
-export function scopeLabel(selected: string[], documents: DocumentSummary[]): string {
+const scopeLabel = (selected: string[], documents: DocumentSummary[]): string => {
   if (selected.length === 0) return "All documents";
   if (selected.length === 1) return documents.find((d) => d.id === selected[0])?.title ?? "1 document";
   return `${selected.length} documents`;
-}
+};
 
 export const ScopePicker = ({
   documents,
@@ -29,7 +29,6 @@ export const ScopePicker = ({
     );
   }
 
-  const ready = documents.filter((d) => d.status === "READY" || d.activeVersionNumber !== null);
   const toggle = (id: string, on: boolean) =>
     onChange(on ? [...selected, id] : selected.filter((s) => s !== id));
 
@@ -46,8 +45,8 @@ export const ScopePicker = ({
           All documents
         </label>
         <div className="my-1 border-t" />
-        {ready.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No ready documents yet.</p>}
-        {ready.map((d) => (
+        {documents.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No ready documents yet.</p>}
+        {documents.map((d) => (
           <label key={d.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
             <Checkbox checked={selected.includes(d.id)} onCheckedChange={(on) => toggle(d.id, on)} />
             <span className="truncate">{d.title}</span>

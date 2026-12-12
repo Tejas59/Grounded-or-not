@@ -30,6 +30,14 @@ export interface ComposerProps {
   disabled: boolean;
 }
 
+export interface UserBubbleProps {
+  content: string;
+}
+
+export interface AssistantMessageProps {
+  message: ChatMessage;
+}
+
 export interface MessageListProps {
   messages: ChatMessage[];
   pendingQuestion: string | null;

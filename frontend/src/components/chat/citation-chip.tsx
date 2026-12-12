@@ -21,7 +21,7 @@ export const CitationChip = ({ n, citation }: CitationChipProps) => {
   );
 };
 
-export const SourceHeading = ({ citation }: SourceHeadingProps) => {
+const SourceHeading = ({ citation }: SourceHeadingProps) => {
   return (
     <p className="flex items-center gap-1.5 text-sm font-medium">
       <FileText className="size-4 shrink-0 text-muted-foreground" />
@@ -38,9 +38,9 @@ export const CitedText = ({ text, citations }: CitedTextProps) => {
   return (
     <p className="text-sm leading-relaxed whitespace-pre-wrap">
       {parts.map((part, i) => {
-        const m = /^\[(\d+)\]$/.exec(part);
-        const citation = m ? citations[Number(m[1]) - 1] : undefined;
-        return citation ? <CitationChip key={i} n={Number(m![1])} citation={citation} /> : part;
+        const n = Number(/^\[(\d+)\]$/.exec(part)?.[1] ?? 0);
+        const citation = n > 0 ? citations[n - 1] : undefined;
+        return citation ? <CitationChip key={i} n={n} citation={citation} /> : part;
       })}
     </p>
   );

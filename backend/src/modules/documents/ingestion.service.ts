@@ -5,11 +5,11 @@ import { loadPdf, PdfError } from "../../integrations/pdf";
 import { deleteChunks, upsertChunks } from "../../integrations/pinecone";
 import { chunkPages } from "../rag/chunker";
 import { Chunk, DocumentModel, DocumentVersion } from "./document.model";
-import type { IngestJob } from "../../types/ingestion";
+import type { IndexedVersion, IngestJob } from "../../types/ingestion";
 
-
-export const CHUNKER_VERSION = 3;
+const CHUNKER_VERSION = 4;
 const MAX_CONCURRENT = 2;
+const MAX_QUEUED = 20;
 const LEASE_MS = 3 * 60_000;
 const RENEW_EVERY_MS = 60_000;
 const SWEEP_EVERY_MS = 2 * 60_000;
@@ -20,16 +20,22 @@ export const newLease = () => new Date(Date.now() + LEASE_MS);
 
 let running = 0;
 const waiting: (() => void)[] = [];
-const withSlot = async <T>(fn: () => Promise<T>): Promise<T> => {
-  if (running >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve));
-  running++;
-  try {
-    return await fn();
-  } finally {
-    running--;
-    waiting.shift()?.();
+
+const acquireSlot = async (): Promise<void> => {
+  if (running < MAX_CONCURRENT) {
+    running++;
+    return;
   }
+  await new Promise<void>((resolve) => waiting.push(resolve));
 };
+
+const releaseSlot = (): void => {
+  const next = waiting.shift();
+  if (next) next();
+  else running--;
+};
+
+export const ingestionQueueFull = (): boolean => waiting.length >= MAX_QUEUED;
 
 export const enqueueIngestion = (job: IngestJob): void => {
   const renew = setInterval(() => {
@@ -38,85 +44,24 @@ export const enqueueIngestion = (job: IngestJob): void => {
     );
   }, RENEW_EVERY_MS);
 
-  void withSlot(() => ingestVersion(job))
-    .catch(() => console.error(`Ingestion crashed for version ${job.versionId}`))
-    .finally(() => clearInterval(renew));
+  void (async () => {
+    await acquireSlot();
+    try {
+      await ingestVersion(job);
+    } catch {
+      console.error(`Ingestion crashed for version ${job.versionId}`);
+    } finally {
+      releaseSlot();
+      clearInterval(renew);
+    }
+  })();
 };
 
-class NoTextError extends Error {}
-
-export const ingestVersion = async ({ userId, documentId, versionId, bytes }: IngestJob): Promise<void> => {
-  const started = Date.now();
-  let chunkIds: string[] = [];
-  try {
-    const { pageCount, pages } = await loadPdf(bytes, env.MAX_PDF_PAGES);
-    const pieces = await chunkPages(pages);
-    if (pieces.length === 0) throw new NoTextError();
-
-    const chunks = pieces.map((p) => ({
-      _id: `${versionId}:${p.pageNumber}:${p.ordinal}`,
-      userId: new Types.ObjectId(userId),
-      documentId: new Types.ObjectId(documentId),
-      versionId: new Types.ObjectId(versionId),
-      pageNumber: p.pageNumber,
-      ordinal: p.ordinal,
-      text: p.text,
-    }));
-    chunkIds = chunks.map((c) => c._id);
-    await Chunk.deleteMany({ versionId });
-    await Chunk.insertMany(chunks, { ordered: false });
-
-    const vectors = await embedDocuments(chunks.map((c) => c.text));
-    await upsertChunks(
-      userId,
-      chunks.map((c) => ({ id: c._id, text: c.text, documentId, versionId, pageNumber: c.pageNumber })),
-      vectors,
-    );
-
-    const finished = await DocumentVersion.findOneAndUpdate(
-      { _id: versionId, status: "PROCESSING" },
-      {
-        status: "READY",
-        pageCount,
-        chunkCount: chunks.length,
-        embeddingModel: env.GEMINI_EMBEDDING_MODEL,
-        chunkerVersion: CHUNKER_VERSION,
-        error: null,
-        leaseUntil: null,
-      },
-    );
-    const activated =
-      finished &&
-      (await DocumentModel.findOneAndUpdate(
-        { _id: documentId, userId, pendingVersionId: versionId, status: { $ne: "DELETING" } },
-        { status: "READY", activeVersionId: versionId, pendingVersionId: null, error: null },
-      ));
-    if (!activated) {
-      await purgeVersionArtifacts(userId, versionId, chunkIds);
-      return;
-    }
-    if (activated.activeVersionId && String(activated.activeVersionId) !== versionId) {
-      await retireVersion(userId, String(activated.activeVersionId));
-    }
-    console.log(`Indexed version ${versionId}: ${pageCount} pages, ${chunks.length} chunks in ${Date.now() - started}ms`);
-  } catch (err) {
-    const message =
-      err instanceof PdfError
-        ? err.message
-        : err instanceof NoTextError
-          ? "No extractable text found. Scanned (image-only) PDFs aren't supported yet."
-          : GENERIC_FAILURE;
-    if (!(err instanceof PdfError || err instanceof NoTextError)) {
-      console.error(`Ingestion failed for version ${versionId}`);
-    }
-    const claimed = await failVersion(userId, documentId, versionId, message, {});
-    if (!claimed && chunkIds.length) {
-      await purgeVersionArtifacts(userId, versionId, chunkIds).catch(() =>
-        console.error(`Cleanup failed for abandoned version ${versionId}`),
-      );
-    }
+class NoTextError extends PdfError {
+  constructor() {
+    super("No extractable text found. Scanned (image-only) PDFs aren't supported yet.");
   }
-};
+}
 
 export const purgeVersionArtifacts = async (
   userId: string,
@@ -129,13 +74,79 @@ export const purgeVersionArtifacts = async (
   await Chunk.deleteMany({ versionId });
 };
 
+const purgeQuietly = (userId: string, versionId: string, knownIds: string[] = []): Promise<void> =>
+  purgeVersionArtifacts(userId, versionId, knownIds).catch(() =>
+    console.error(`Cleanup failed for version ${versionId}`),
+  );
+
+const indexVersion = async (
+  { userId, documentId, versionId, bytes }: IngestJob,
+  chunkIds: string[],
+): Promise<IndexedVersion> => {
+  const { pageCount, pages } = await loadPdf(bytes, env.MAX_PDF_PAGES);
+  const pieces = await chunkPages(pages);
+  if (pieces.length === 0) throw new NoTextError();
+
+  const chunks = pieces.map((p) => ({
+    _id: `${versionId}:${p.pageNumber}:${p.ordinal}`,
+    userId: new Types.ObjectId(userId),
+    documentId: new Types.ObjectId(documentId),
+    versionId: new Types.ObjectId(versionId),
+    pageNumber: p.pageNumber,
+    ordinal: p.ordinal,
+    text: p.text,
+  }));
+  chunkIds.push(...chunks.map((c) => c._id));
+
+  await Chunk.deleteMany({ versionId });
+  await Chunk.insertMany(chunks, { ordered: false });
+  const vectors = await embedDocuments(chunks.map((c) => c.text));
+  await upsertChunks(
+    userId,
+    chunks.map((c) => ({ id: c._id, text: c.text, documentId, versionId, pageNumber: c.pageNumber })),
+    vectors,
+  );
+  return { pageCount, chunkCount: chunks.length };
+};
+
 const retireVersion = async (userId: string, versionId: string): Promise<void> => {
-  await DocumentVersion.updateOne({ _id: versionId }, { status: "SUPERSEDED" });
   try {
+    await DocumentVersion.updateOne({ _id: versionId }, { status: "SUPERSEDED" });
     await purgeVersionArtifacts(userId, versionId);
   } catch {
     console.error(`Cleanup failed for superseded version ${versionId}`);
   }
+};
+
+const activateVersion = async (
+  { userId, documentId, versionId }: IngestJob,
+  { pageCount, chunkCount }: IndexedVersion,
+  chunkIds: string[],
+): Promise<boolean> => {
+  const finished = await DocumentVersion.findOneAndUpdate(
+    { _id: versionId, status: "PROCESSING" },
+    {
+      status: "READY",
+      pageCount,
+      chunkCount,
+      embeddingModel: env.GEMINI_EMBEDDING_MODEL,
+      chunkerVersion: CHUNKER_VERSION,
+      error: null,
+      leaseUntil: null,
+    },
+  );
+  const previous =
+    finished &&
+    (await DocumentModel.findOneAndUpdate(
+      { _id: documentId, userId, pendingVersionId: versionId, status: { $ne: "DELETING" } },
+      { status: "READY", activeVersionId: versionId, pendingVersionId: null, error: null },
+    ));
+  if (!previous) {
+    await purgeQuietly(userId, versionId, chunkIds);
+    return false;
+  }
+  if (previous.activeVersionId) await retireVersion(userId, String(previous.activeVersionId));
+  return true;
 };
 
 const failVersion = async (
@@ -143,36 +154,53 @@ const failVersion = async (
   documentId: string,
   versionId: string,
   message: string,
-  extra: Record<string, unknown>,
+  onlyIf: Record<string, unknown> = {},
 ): Promise<boolean> => {
   const claimed = await DocumentVersion.findOneAndUpdate(
-    { _id: versionId, status: "PROCESSING", ...extra },
+    { _id: versionId, status: "PROCESSING", ...onlyIf },
     { status: "FAILED", error: message, leaseUntil: null },
   );
   if (!claimed) return false;
 
-  try {
-    await purgeVersionArtifacts(userId, versionId);
-  } catch {
-    console.error(`Cleanup failed for version ${versionId}`);
-  }
-  const doc = await DocumentModel.findOne({ _id: documentId, pendingVersionId: versionId });
-  if (doc && doc.status !== "DELETING") {
-    doc.pendingVersionId = null;
-    doc.error = doc.activeVersionId ? `The new version was not applied. ${message}` : message;
-    doc.status = doc.activeVersionId ? "READY" : "FAILED";
-    await doc.save();
-  }
+  await purgeQuietly(userId, versionId);
+  await DocumentModel.updateOne(
+    { _id: documentId, pendingVersionId: versionId, status: { $ne: "DELETING" }, activeVersionId: null },
+    { status: "FAILED", pendingVersionId: null, error: message },
+  );
+  await DocumentModel.updateOne(
+    { _id: documentId, pendingVersionId: versionId, status: { $ne: "DELETING" }, activeVersionId: { $ne: null } },
+    { status: "READY", pendingVersionId: null, error: `The new version was not applied. ${message}` },
+  );
   return true;
 };
 
-export const sweepExpiredIngestions = async (): Promise<void> => {
+const ingestVersion = async (job: IngestJob): Promise<void> => {
+  const { userId, documentId, versionId } = job;
+  const started = Date.now();
+  const chunkIds: string[] = [];
+
+  let indexed: IndexedVersion;
+  try {
+    indexed = await indexVersion(job, chunkIds);
+  } catch (err) {
+    if (!(err instanceof PdfError)) console.error(`Ingestion failed for version ${versionId}`);
+    const message = err instanceof PdfError ? err.message : GENERIC_FAILURE;
+    const claimed = await failVersion(userId, documentId, versionId, message);
+    if (!claimed) await purgeQuietly(userId, versionId, chunkIds);
+    return;
+  }
+
+  if (await activateVersion(job, indexed, chunkIds)) {
+    console.log(`Indexed version ${versionId}: ${indexed.pageCount} pages, ${indexed.chunkCount} chunks in ${Date.now() - started}ms`);
+  }
+};
+
+const sweepExpiredIngestions = async (): Promise<void> => {
   const expired = { $or: [{ leaseUntil: { $lt: new Date() } }, { leaseUntil: null }] };
   const stuck = await DocumentVersion.find({ status: "PROCESSING", ...expired }).lean();
   let failed = 0;
   for (const v of stuck) {
-    const ok = await failVersion(String(v.userId), String(v.documentId), String(v._id), INTERRUPTED, expired);
-    if (ok) failed++;
+    if (await failVersion(String(v.userId), String(v.documentId), String(v._id), INTERRUPTED, expired)) failed++;
   }
   if (failed) console.warn(`Marked ${failed} interrupted ingestion(s) as failed`);
 };

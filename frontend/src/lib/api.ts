@@ -14,7 +14,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export const errorMessage = (err: unknown, fallback: string): string =>
+  err instanceof ApiError ? err.message : fallback;
+
+const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -28,7 +31,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, body.error ?? res.statusText);
   }
   return res.status === 204 ? (undefined as T) : res.json();
-}
+};
 
 export const api = {
   signup: (email: string, password: string) =>
@@ -59,7 +62,7 @@ export const api = {
     });
   },
   deleteDocument: (documentId: string) =>
-    request<void>(`/documents/${documentId}`, { method: "DELETE" }),
+    request<{ status: "DELETING" } | undefined>(`/documents/${documentId}`, { method: "DELETE" }),
 
   listSessions: () => request<ChatSession[]>("/chat/sessions"),
   deleteSession: (sessionId: string) =>

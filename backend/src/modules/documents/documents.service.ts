@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { Types } from "mongoose";
+import { isObjectId } from "../../db/object-id";
 import { HttpError } from "../../middleware/errors";
 import { looksLikePdf } from "../../integrations/pdf";
 import { DocumentModel, DocumentVersion } from "./document.model";
-import { enqueueIngestion, newLease } from "./ingestion.service";
+import { enqueueIngestion, ingestionQueueFull, newLease } from "./ingestion.service";
 import type { DocumentSummary, DocRow, UploadResult } from "../../types/documents";
 
 const toSummaries = async (docs: DocRow[]): Promise<DocumentSummary[]> => {
@@ -33,22 +34,18 @@ export const listDocuments = async (userId: string): Promise<DocumentSummary[]> 
   return toSummaries(docs);
 };
 
-const titleFrom = (originalname: string): string => {
-  const name = Buffer.from(originalname, "latin1").toString("utf8");
-  return name.replace(/\.pdf$/i, "").trim().slice(0, 200) || "Untitled document";
-};
+const titleFrom = (filename: string): string => filename.replace(/\.pdf$/i, "").trim().slice(0, 200) || "Untitled document";
 
 const readUpload = (file: Express.Multer.File | undefined) => {
   if (!file) throw new HttpError(400, "Attach a PDF in the 'file' field");
   if (!looksLikePdf(file.buffer)) throw new HttpError(400, "Only PDF files are supported");
+  if (ingestionQueueFull()) throw new HttpError(503, "The server is busy processing other uploads. Please try again in a minute.");
   return {
     file,
     checksum: createHash("sha256").update(file.buffer).digest("hex"),
     originalFilename: Buffer.from(file.originalname, "latin1").toString("utf8"),
   };
 };
-
-const isObjectId = (id: string) => Types.ObjectId.isValid(id) && String(new Types.ObjectId(id)) === id;
 
 const isDuplicateKey = (err: unknown) => (err as { code?: number }).code === 11000;
 
@@ -82,7 +79,7 @@ export const createDocumentFromUpload = async (
   const doc = await DocumentModel.create({
     _id: documentId,
     userId,
-    title: titleFrom(file.originalname),
+    title: titleFrom(originalFilename),
     status: "PROCESSING",
     pendingVersionId: version._id,
   });
@@ -142,7 +139,10 @@ export const createVersionFromUpload = async (
   ).lean<DocRow>();
   if (!updated) {
     await version.deleteOne();
-    throw new HttpError(409, "A new version is already processing. Wait for it to finish.");
+    const stillLive = await DocumentModel.exists({ _id: documentId, userId, status: { $ne: "DELETING" } });
+    throw stillLive
+      ? new HttpError(409, "A new version is already processing. Wait for it to finish.")
+      : new HttpError(404, "Document not found");
   }
 
   enqueueIngestion({ userId, documentId, versionId: String(version._id), bytes: file.buffer });

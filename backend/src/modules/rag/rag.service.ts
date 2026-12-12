@@ -5,7 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 import { callModel, chatModel, fastChatModel } from "../../integrations/gemini";
 import { DocumentModel, DocumentVersion } from "../documents/document.model";
-import { buildSourcesBlock, finalizeAnswer, SYSTEM_INSTRUCTION } from "./grounding";
+import { buildSourcesBlock, finalizeAnswer, NO_EVIDENCE_ANSWER, SYSTEM_INSTRUCTION } from "./grounding";
 import { HybridRetriever } from "./hybrid-retriever";
 import type { HistoryTurn, ScopedDocument } from "../../types/rag";
 import type { EvidenceChunk, FinalAnswer } from "../../types/grounding";
@@ -13,9 +13,8 @@ import type { EvidenceChunk, FinalAnswer } from "../../types/grounding";
 const FUSED_CANDIDATES = 20;
 const MAX_EVIDENCE = 8;
 const EVIDENCE_CHAR_BUDGET = 12_000;
-const HISTORY_TURNS = 6;
 
-export const resolveScope = async (userId: string, documentIds: Types.ObjectId[]): Promise<ScopedDocument[]> => {
+const resolveScope = async (userId: string, documentIds: Types.ObjectId[]): Promise<ScopedDocument[]> => {
   const docs = await DocumentModel.find(
     {
       userId,
@@ -63,9 +62,15 @@ const formatHistory = (history: HistoryTurn[]) => history.map((t) => `${t.role}:
 
 const standaloneQuery = async (question: string, history: HistoryTurn[]): Promise<string> => {
   if (history.length === 0) return question;
-  const chain = rewritePrompt.pipe(fastChatModel()).pipe(new StringOutputParser());
   try {
-    const q = (await callModel(() => chain.invoke({ conversation: formatHistory(history), question }))).trim();
+    const q = (
+      await callModel(() =>
+        rewritePrompt
+          .pipe(fastChatModel())
+          .pipe(new StringOutputParser())
+          .invoke({ conversation: formatHistory(history), question }),
+      )
+    ).trim();
     return q && q.length < 500 ? q : question;
   } catch {
     return question;
@@ -77,7 +82,7 @@ export const answerQuestion = async (
   documentIds: Types.ObjectId[],
   question: string,
   history: HistoryTurn[],
-): Promise<FinalAnswer & { scopeEmpty: boolean }> => {
+): Promise<FinalAnswer> => {
   const scope = await resolveScope(userId, documentIds);
   if (scope.length === 0) {
     return {
@@ -86,12 +91,10 @@ export const answerQuestion = async (
         : "You don't have any ready documents yet. Upload a PDF on the Documents page first.",
       citations: [],
       insufficientEvidence: true,
-      scopeEmpty: true,
     };
   }
 
-  const recent = history.slice(-HISTORY_TURNS);
-  const query = await standaloneQuery(question, recent);
+  const query = await standaloneQuery(question, history);
   const retriever = new HybridRetriever({
     scope: { userId, activeVersionIds: scope.map((d) => d.versionId) },
     k: FUSED_CANDIDATES,
@@ -116,20 +119,17 @@ export const answerQuestion = async (
     chars += pageContent.length;
   }
 
-  if (evidence.length === 0) {
-    return { ...finalizeAnswer({ answer: "", citations: [], insufficientEvidence: true }, []), scopeEmpty: false };
-  }
+  if (evidence.length === 0) return { answer: NO_EVIDENCE_ANSWER, citations: [], insufficientEvidence: true };
 
-  const chain = answerPrompt.pipe(chatModel().withStructuredOutput(AnswerSchema, { name: "grounded_answer" }));
   const raw = await callModel(() =>
-    chain.invoke({
-      conversation: recent.length
-        ? `Conversation so far (context only, not a source of facts):\n${formatHistory(recent)}\n\n`
+    answerPrompt.pipe(chatModel().withStructuredOutput(AnswerSchema, { name: "grounded_answer" })).invoke({
+      conversation: history.length
+        ? `Conversation so far (context only, not a source of facts):\n${formatHistory(history)}\n\n`
         : "",
       sources: buildSourcesBlock(evidence),
       question,
     }),
   );
 
-  return { ...finalizeAnswer(raw, evidence), scopeEmpty: false };
+  return finalizeAnswer(raw, evidence);
 };

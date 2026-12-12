@@ -10,7 +10,7 @@ import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { AuthGate } from "@/components/auth-gate";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { api, ApiError } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { validatePdfFile } from "@/lib/pdf-file";
 import { useDocuments } from "@/lib/use-documents";
 import type { UploadNotice } from "@/types/document-components";
@@ -29,8 +29,6 @@ const DocumentsContent = () => {
       else next.delete(id);
       return next;
     });
-
-  const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
   const handleNewVersion = async (doc: DocumentSummary, file: File) => {
     const problem = validatePdfFile(file);
@@ -52,7 +50,7 @@ const DocumentsContent = () => {
             },
       );
     } catch (err) {
-      setNotice({ kind: "error", text: `${file.name}: ${errorText(err, "upload failed")}` });
+      setNotice({ kind: "error", text: `${file.name}: ${errorMessage(err, "upload failed")}` });
     } finally {
       markBusy(doc.id, false);
     }
@@ -69,7 +67,7 @@ const DocumentsContent = () => {
       await api.deleteDocument(doc.id);
       removeLocal(doc.id);
     } catch (err) {
-      setNotice({ kind: "error", text: errorText(err, "Could not delete the document") });
+      setNotice({ kind: "error", text: errorMessage(err, "Could not delete the document") });
     } finally {
       markBusy(doc.id, false);
     }

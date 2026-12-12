@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, ApiError } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { setSignedIn } from "@/lib/auth";
 import type { AuthFormProps } from "@/types/auth-components";
 
@@ -20,7 +20,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setPending(true);
@@ -29,17 +29,17 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
       setSignedIn(res.user);
       router.replace("/documents");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      setError(errorMessage(err, "Something went wrong"));
     } finally {
       setPending(false);
     }
-  }
+  };
 
   const isLogin = mode === "login";
 
   return (
     <Card className="w-full max-w-sm">
-      <form onSubmit={onSubmit} className="contents">
+      <form onSubmit={handleSubmit} className="contents">
         <CardHeader>
           <CardTitle>{isLogin ? "Sign in" : "Create an account"}</CardTitle>
           <CardDescription>

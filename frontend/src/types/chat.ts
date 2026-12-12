@@ -29,3 +29,14 @@ export interface SendMessageResponse {
   userMessage: ChatMessage;
   assistantMessage: ChatMessage;
 }
+
+export interface PendingQuestion {
+  sessionId: string | null;
+  question: string;
+}
+
+export interface ChatError {
+  sessionId: string | null;
+  text: string;
+  retry?: string;
+}

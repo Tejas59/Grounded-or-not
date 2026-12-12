@@ -17,6 +17,12 @@ export const NavBar = () => {
   const pathname = usePathname();
   const router = useRouter();
 
+  const handleSignOut = async () => {
+    await api.logout().catch(() => undefined);
+    setSignedOut();
+    router.replace("/login");
+  };
+
   return (
     <header className="border-b bg-background">
       <nav className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
@@ -38,11 +44,7 @@ export const NavBar = () => {
           variant="ghost"
           size="sm"
           className="ml-auto text-muted-foreground"
-          onClick={async () => {
-            await api.logout().catch(() => undefined);
-            setSignedOut();
-            router.replace("/login");
-          }}
+          onClick={() => void handleSignOut()}
         >
           <LogOut data-icon="inline-start" />
           Sign out

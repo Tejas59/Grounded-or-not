@@ -9,7 +9,7 @@ DocuChat is a private PDF workspace. Users create an account, upload PDFs, and a
 | Frontend | Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui components backed by Base UI |
 | API | Node.js 22 or later, Express 5, TypeScript, and Zod. Multer handles PDF uploads. Authentication uses bcrypt password hashes and a signed JWT in an httpOnly session cookie; the frontend reaches the API through a Next.js `/api/*` rewrite. |
 | Persistence | MongoDB with Mongoose stores users, documents, versions, canonical chunks, chat sessions, and messages. |
-| PDF and AI | LangChain.js loads PDF pages with WebPDFLoader, splits each page with RecursiveCharacterTextSplitter, and connects to Gemini for embeddings, query rewriting, and structured answers. |
+| PDF and AI | A LangChain document loader built on pdf.js (`LayoutPdfLoader`) loads PDF pages and marks table cell gaps. Tables become Markdown chunks with repeated headers; prose is split with RecursiveCharacterTextSplitter. LangChain connects to Gemini for embeddings, query rewriting, and structured answers. |
 | Retrieval | The Pinecone SDK queries dense and optional sparse indexes. The app combines rankings with reciprocal rank fusion and verifies ownership and versions in MongoDB. |
 | Tooling | Use npm and the separate lockfiles in `frontend/` and `backend/`. Backend development uses Nodemon with tsx. The README documents Vercel and Render deployment. |
 
@@ -39,8 +39,8 @@ DocuChat is a private PDF workspace. Users create an account, upload PDFs, and a
 ### Scope and scale
 
 - The current upload path keeps PDF bytes in memory and indexes them in the API process. Keep upload sizes, concurrent work, provider batches, retries, and evidence budgets bounded. Before increasing throughput or upload limits, measure memory use, queue depth, and latency. Durable object storage and a bounded worker queue are options when restart recovery or higher throughput requires them.
-- The current parser extracts native PDF text. Treat OCR and structured table extraction as planned capabilities until they are implemented and verified on representative documents.
-- Document replacement and deletion are currently HTTP 501 placeholders. Before implementing replacement, define when the active version changes, what readers see during ingestion, and how a failed replacement recovers. For deletion, exclude the document from retrieval before cleanup, then verify that old vectors and late jobs cannot make it searchable again.
+- The current parser extracts native PDF text and detects regular digital tables from text positions (verified on synthetic files in `demo/`). Treat OCR, merged cells and nested headers as planned capabilities until they are implemented and verified on representative documents.
+- During replacement, keep the old version active until the new one is indexed. During deletion, exclude the document from retrieval before cleanup and verify that old vectors and late jobs cannot make it searchable again. Confirm the deletion flow also redacts saved answers that cited the document.
 - Keep the existing feature layout as the app grows. Extract a helper when it clarifies a workflow or removes real duplication. Introduce another service, worker, or package when it solves a concrete problem.
 
 ## Coding conventions
@@ -57,7 +57,6 @@ DocuChat is a private PDF workspace. Users create an account, upload PDFs, and a
 
 - Document configuration through placeholder values in the example environment files. Keep credentials, session tokens, private URLs, account identifiers, raw provider errors, user prompts, and real PDF contents out of public docs, fixtures, and logs. Treat all `NEXT_PUBLIC_*` values as browser-visible.
 - From `backend/`, run `npm run typecheck` and `npm test` for backend changes. From `frontend/`, run `npm run lint` and `npx tsc --noEmit --incremental false` for frontend changes. Install dependencies with `npm ci` from the directory you are working in.
-- Keep `backend/.npmrc` with the backend lockfile while npm needs legacy peer resolution to install the current dependency tree.
 - For RAG changes, verify a paraphrased question, an exact identifier, an unsupported question, accurate page citations, and two-account isolation using synthetic files and test accounts. For upload changes, verify the size boundary, invalid files, and failure states. Report the checks that actually ran and distinguish local checks from deployment checks.
 
 **Verification example.** An assistant initially expected Multer to reject a file at the configured limit. A local multipart test with synthetic content showed that the file at the limit reached PDF validation and the file one byte over returned HTTP 413. The observed behavior corrected the test expectation.

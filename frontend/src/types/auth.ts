@@ -10,4 +10,5 @@ export interface AuthResponse {
 export type Session =
   | { status: "unknown" }
   | { status: "signed-out" }
+  | { status: "unreachable" }
   | { status: "signed-in"; user: User };

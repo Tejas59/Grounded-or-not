@@ -1,4 +1,4 @@
-import { Schema, model, Types, type InferSchemaType } from "mongoose";
+import { Schema, model, Types } from "mongoose";
 
 export const DOCUMENT_STATUSES = ["PROCESSING", "READY", "FAILED", "DELETING"] as const;
 
@@ -50,7 +50,6 @@ const chunkSchema = new Schema(
 );
 chunkSchema.index({ userId: 1, versionId: 1 });
 
-export type DocumentDoc = InferSchemaType<typeof documentSchema>;
 export const DocumentModel = model("Document", documentSchema);
 export const DocumentVersion = model("DocumentVersion", versionSchema);
 export const Chunk = model("Chunk", chunkSchema);

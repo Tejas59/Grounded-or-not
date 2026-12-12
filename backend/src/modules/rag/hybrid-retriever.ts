@@ -1,7 +1,7 @@
 import { Document } from "@langchain/core/documents";
 import { BaseRetriever, type BaseRetrieverInput } from "@langchain/core/retrievers";
 import { env } from "../../config/env";
-import { embedQuery } from "../../integrations/gemini";
+import { AiUnavailableError, embedQuery } from "../../integrations/gemini";
 import { queryDense, querySparse } from "../../integrations/pinecone";
 import { Chunk } from "../documents/document.model";
 import { rrf } from "./rrf";
@@ -33,7 +33,11 @@ export class HybridRetriever extends BaseRetriever<ChunkDocumentMetadata> {
       : Promise.resolve<Hit[]>([]);
 
     const [dense, sparse] = await Promise.allSettled([densePromise, sparsePromise]);
-    if (dense.status === "rejected") throw dense.reason;
+    if (dense.status === "rejected") {
+      if (dense.reason instanceof AiUnavailableError) throw dense.reason;
+      console.error("Dense search failed");
+      throw new AiUnavailableError();
+    }
     if (sparse.status === "rejected") console.warn("Sparse search failed; using dense results only");
 
     const lists = [dense.value.map((h) => h.id)];

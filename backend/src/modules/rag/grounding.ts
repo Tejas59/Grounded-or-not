@@ -1,7 +1,5 @@
 import type { EvidenceChunk, ModelAnswer, FinalAnswer } from "../../types/grounding";
 
-export type { EvidenceChunk } from "../../types/grounding";
-
 export const NO_EVIDENCE_ANSWER =
   "I couldn't find this in your documents. Try rephrasing, or check that the right documents are included in this chat.";
 
@@ -39,6 +37,9 @@ const excerpt = (text: string): string => {
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS).replace(/\s+\S*$/, "")}…`;
 };
 
+const tidy = (text: string): string =>
+  text.replace(/[ \t]+([.,;:!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
+
 const MARKER = /\[\s*(s\d+(?:\s*[,;]\s*s\d+)*)\s*\]/gi;
 
 export const finalizeAnswer = (raw: ModelAnswer, chunks: EvidenceChunk[]): FinalAnswer => {
@@ -54,26 +55,22 @@ export const finalizeAnswer = (raw: ModelAnswer, chunks: EvidenceChunk[]): Final
   const listedOnly = raw.citations.map(normalize).filter((l) => byLabel.has(l) && !order.includes(l));
   const used = [...order, ...listedOnly];
 
-  const stripAll = (s: string) => s.replace(MARKER, "").replace(/[ \t]+([.,;:!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
-
   if (raw.insufficientEvidence || used.length === 0) {
-    const text = stripAll(raw.answer);
+    const text = tidy(raw.answer.replace(MARKER, ""));
     return { answer: raw.insufficientEvidence && text ? text : NO_EVIDENCE_ANSWER, citations: [], insufficientEvidence: true };
   }
 
   const number = new Map(used.map((l, i) => [l, i + 1]));
-  const answer = raw.answer
-    .replace(MARKER, (_m, inner: string) =>
+  const answer = tidy(
+    raw.answer.replace(MARKER, (_m, inner: string) =>
       inner
         .split(/[,;]/)
         .map(normalize)
         .filter((l, i, all) => number.has(l) && all.indexOf(l) === i)
         .map((l) => `[${number.get(l)}]`)
         .join(""),
-    )
-    .replace(/[ \t]+([.,;:!?])/g, "$1")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
+    ),
+  );
 
   return {
     answer,

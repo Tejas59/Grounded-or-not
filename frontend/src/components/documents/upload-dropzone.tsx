@@ -5,7 +5,7 @@ import { CircleX, Info, LoaderCircle, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { api, ApiError } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { MAX_UPLOAD_MB as MAX_MB, validatePdfFile as validate } from "@/lib/pdf-file";
 import { cn } from "@/lib/utils";
 import type { UploadDropzoneProps, UploadNotice } from "@/types/document-components";
@@ -19,7 +19,7 @@ export const UploadDropzone = ({
   const [uploading, setUploading] = useState<string | null>(null);
   const [notices, setNotices] = useState<UploadNotice[]>([]);
 
-  async function upload(files: File[]) {
+  const handleFiles = async (files: File[]) => {
     const next: UploadNotice[] = [];
     for (const file of files) {
       const problem = validate(file);
@@ -37,19 +37,19 @@ export const UploadDropzone = ({
       } catch (err) {
         next.push({
           kind: "error",
-          text: `${file.name}: ${err instanceof ApiError ? err.message : "upload failed"}`,
+          text: `${file.name}: ${errorMessage(err, "upload failed")}`,
         });
       }
     }
     setUploading(null);
     setNotices(next);
-  }
+  };
 
-  function onDrop(e: DragEvent) {
+  const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    if (!uploading) void upload(Array.from(e.dataTransfer.files));
-  }
+    if (!uploading) void handleFiles(Array.from(e.dataTransfer.files));
+  };
 
   return (
     <div className="space-y-2">
@@ -59,7 +59,7 @@ export const UploadDropzone = ({
           setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
+        onDrop={handleDrop}
         className={cn(
           "border-2 border-dashed shadow-none ring-0 transition-colors",
           dragging ? "border-primary bg-muted" : "border-border",
@@ -91,7 +91,7 @@ export const UploadDropzone = ({
             onChange={(e) => {
               const files = Array.from(e.target.files ?? []);
               e.target.value = "";
-              if (files.length) void upload(files);
+              if (files.length) void handleFiles(files);
             }}
           />
         </CardContent>

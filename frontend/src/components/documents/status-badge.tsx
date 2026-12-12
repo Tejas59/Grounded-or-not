@@ -1,12 +1,9 @@
 import { LoaderCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { DocumentStatus } from "@/types/documents";
-import type { StatusBadgeProps } from "@/types/document-components";
+import type { StatusBadgeProps, StatusBadgeStyle } from "@/types/document-components";
 
-const config: Record<
-  DocumentStatus,
-  { label: string; variant: "outline" | "secondary" | "destructive"; className?: string }
-> = {
+const config: Record<DocumentStatus, StatusBadgeStyle> = {
   PROCESSING: { label: "Processing", variant: "outline", className: "border-amber-300 text-amber-800" },
   READY: { label: "Ready", variant: "outline", className: "border-emerald-300 text-emerald-800" },
   FAILED: { label: "Failed", variant: "destructive" },

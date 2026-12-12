@@ -2,6 +2,7 @@ import type { Session, User } from "@/types/auth";
 
 const UNKNOWN: Session = { status: "unknown" };
 const SIGNED_OUT: Session = { status: "signed-out" };
+const UNREACHABLE: Session = { status: "unreachable" };
 
 let session: Session = UNKNOWN;
 let loading: Promise<void> | null = null;
@@ -22,11 +23,12 @@ export const subscribeSession = (listener: () => void): (() => void) => {
 
 export const setSignedIn = (user: User) => publish({ status: "signed-in", user });
 export const setSignedOut = () => publish(SIGNED_OUT);
+export const retrySession = () => publish(UNKNOWN);
 
 export const loadSession = (fetchMe: () => Promise<User | null>): Promise<void> => {
   loading ??= fetchMe()
     .then((user) => (user ? setSignedIn(user) : setSignedOut()))
-    .catch(() => setSignedOut())
+    .catch(() => publish(UNREACHABLE))
     .finally(() => {
       loading = null;
     });

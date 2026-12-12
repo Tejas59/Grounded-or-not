@@ -4,7 +4,7 @@ import { env } from "../config/env";
 import { HttpError } from "./errors";
 import type { AuthenticatedUser, AuthPayload } from "../types/auth";
 
-export const SESSION_COOKIE = "docuchat_session";
+const SESSION_COOKIE = "docuchat_session";
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,

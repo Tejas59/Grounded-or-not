@@ -1,59 +1,62 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage } from "./api";
 import type { DocumentListResult, DocumentSummary } from "@/types/documents";
 
 const POLL_MS = 2000;
 
-async function fetchDocuments(): Promise<DocumentListResult> {
+const fetchDocuments = async (): Promise<DocumentListResult> => {
   try {
     return { documents: await api.listDocuments(), error: null };
   } catch (err) {
-    return { documents: null, error: err instanceof ApiError ? err.message : "Could not load documents" };
+    return { documents: null, error: errorMessage(err, "Could not load documents") };
   }
-}
+};
 
-export function useDocuments() {
+export const useDocuments = () => {
   const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
-  const apply = useCallback((r: DocumentListResult) => {
-    if (r.documents) setDocuments(r.documents);
-    setError(r.error);
+  const refresh = useCallback(() => {
+    const requestId = ++latestRequest.current;
+    return fetchDocuments().then((result) => {
+      if (requestId !== latestRequest.current) return;
+      if (result.documents) setDocuments(result.documents);
+      setError(result.error);
+    });
   }, []);
 
-  const refresh = useCallback(() => fetchDocuments().then(apply), [apply]);
-
   useEffect(() => {
-    let active = true;
-    void fetchDocuments().then((r) => active && apply(r));
-    return () => {
-      active = false;
-    };
-  }, [apply]);
+    void refresh();
+  }, [refresh]);
 
   const processing = documents?.some((d) => d.status === "PROCESSING" || d.pendingVersionNumber !== null) ?? false;
 
   useEffect(() => {
     if (!processing) return;
-    let active = true;
     const id = setInterval(() => {
-      if (document.visibilityState === "visible") void fetchDocuments().then((r) => active && apply(r));
+      if (document.visibilityState === "visible") void refresh();
     }, POLL_MS);
-    return () => {
-      active = false;
-      clearInterval(id);
-    };
-  }, [processing, apply]);
+    return () => clearInterval(id);
+  }, [processing, refresh]);
 
-  const upsertLocal = useCallback((doc: DocumentSummary) => {
-    setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)]);
-  }, []);
+  const upsertLocal = useCallback(
+    (doc: DocumentSummary) => {
+      setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)]);
+      void refresh();
+    },
+    [refresh],
+  );
 
-  const removeLocal = useCallback((id: string) => {
-    setDocuments((prev) => (prev ?? []).filter((d) => d.id !== id));
-  }, []);
+  const removeLocal = useCallback(
+    (id: string) => {
+      setDocuments((prev) => (prev ?? []).filter((d) => d.id !== id));
+      void refresh();
+    },
+    [refresh],
+  );
 
   return { documents, error, refresh, upsertLocal, removeLocal };
-}
+};

@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { isObjectId } from "../../db/object-id";
 import { HttpError } from "../../middleware/errors";
 import { Message } from "../chat/chat.model";
 import { DocumentModel, DocumentVersion } from "./document.model";
@@ -7,8 +8,6 @@ import { purgeVersionArtifacts } from "./ingestion.service";
 const RETRY_AFTER_MS = 2 * 60_000;
 const SWEEP_EVERY_MS = 2 * 60_000;
 export const REDACTED_ANSWER = "This answer used a document that has since been deleted, so it was removed.";
-
-const isObjectId = (id: string) => Types.ObjectId.isValid(id) && String(new Types.ObjectId(id)) === id;
 
 const purgeDocument = async (userId: string, documentId: string): Promise<void> => {
   const versions = await DocumentVersion.find({ documentId, userId }, { _id: 1 }).lean();
@@ -20,6 +19,12 @@ const purgeDocument = async (userId: string, documentId: string): Promise<void> 
   );
   await DocumentVersion.deleteMany({ documentId, userId });
   await DocumentModel.deleteOne({ _id: documentId, userId, status: "DELETING" });
+};
+
+export const allDocumentsLive = async (documentIds: string[]): Promise<boolean> => {
+  const unique = [...new Set(documentIds)];
+  const live = await DocumentModel.countDocuments({ _id: { $in: unique }, status: { $ne: "DELETING" } });
+  return live === unique.length;
 };
 
 export const deleteDocument = async (userId: string, documentId: string): Promise<boolean> => {
@@ -36,7 +41,7 @@ export const deleteDocument = async (userId: string, documentId: string): Promis
   }
 };
 
-export const sweepDeletingDocuments = async (): Promise<void> => {
+const sweepDeletingDocuments = async (): Promise<void> => {
   const stale = await DocumentModel.find(
     { status: "DELETING", updatedAt: { $lt: new Date(Date.now() - RETRY_AFTER_MS) } },
     { userId: 1 },

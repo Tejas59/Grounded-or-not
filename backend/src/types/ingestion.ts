@@ -4,3 +4,8 @@ export interface IngestJob {
   versionId: string;
   bytes: Buffer;
 }
+
+export interface IndexedVersion {
+  pageCount: number;
+  chunkCount: number;
+}

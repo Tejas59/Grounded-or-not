@@ -66,7 +66,7 @@ class EmptyEmbeddingError extends Error {
   readonly status = 503;
 }
 
-export const withRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
+const withRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
   let waited = 0;
   for (let attempt = 1; ; attempt++) {
     try {
@@ -103,9 +103,6 @@ export const embedDocuments = async (texts: string[]): Promise<number[][]> => {
   return out;
 };
 
-export const embedQuery = async (text: string): Promise<number[]> =>
-  (await withRetry(async () => checkVectors([await queryEmbeddings().embedQuery(text)], 1)))[0]!;
-
 export class AiUnavailableError extends Error {
   constructor(public readonly rateLimited = false) {
     super("AI service is unavailable");
@@ -116,7 +113,11 @@ export const callModel = async <T>(fn: () => Promise<T>): Promise<T> => {
   try {
     return await withRetry(fn);
   } catch (err) {
-    console.error("Gemini call failed:", (err as { status?: number }).status ?? "", err instanceof Error ? err.message.slice(0, 300) : err);
-    throw new AiUnavailableError((err as { status?: number } | null | undefined)?.status === 429);
+    const status = (err as { status?: number } | null)?.status;
+    console.error("Gemini call failed", { status: status ?? "unknown" });
+    throw new AiUnavailableError(status === 429);
   }
 };
+
+export const embedQuery = async (text: string): Promise<number[]> =>
+  (await callModel(async () => checkVectors([await queryEmbeddings().embedQuery(text)], 1)))[0]!;

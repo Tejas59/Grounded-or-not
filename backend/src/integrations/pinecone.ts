@@ -16,7 +16,7 @@ const pinecone = (): Pinecone => {
   return client;
 };
 
-export const namespaceFor = (userId: string): string => {
+const namespaceFor = (userId: string): string => {
   return userId;
 };
 
@@ -92,23 +92,15 @@ export const querySparse = async (userId: string, text: string, versionIds: stri
   return res.matches.map((m) => ({ id: m.id, score: m.score ?? 0 }));
 };
 
+const ignoreNotFound = (err: { name?: string }) => {
+  if (err?.name !== "PineconeNotFoundError") throw err;
+};
+
 export const deleteChunks = async (userId: string, ids: string[]) => {
   const targets = env.HYBRID_SEARCH ? [denseIndex(userId), sparseIndex(userId)] : [denseIndex(userId)];
   for (const index of targets) {
     for (const batch of batches(ids, DELETE_BATCH)) {
       await index.deleteMany({ ids: batch }).catch(ignoreNotFound);
     }
-  }
-};
-
-const ignoreNotFound = (err: { name?: string }) => {
-  if (err?.name !== "PineconeNotFoundError") throw err;
-};
-
-export const deleteUserVectors = async (userId: string) => {
-  const pc = pinecone();
-  const names = env.HYBRID_SEARCH ? [env.PINECONE_DENSE_INDEX, env.PINECONE_SPARSE_INDEX] : [env.PINECONE_DENSE_INDEX];
-  for (const name of names) {
-    await pc.index({ name }).deleteNamespace(namespaceFor(userId)).catch(ignoreNotFound);
   }
 };

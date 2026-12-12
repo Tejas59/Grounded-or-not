@@ -12,7 +12,7 @@ import type { DocumentListProps, NewVersionButtonProps } from "@/types/document-
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-function details(doc: DocumentSummary): string {
+const details = (doc: DocumentSummary): string => {
   const parts: string[] = [];
   if (doc.activeVersionNumber !== null) parts.push(`v${doc.activeVersionNumber}`);
   if (doc.pageCount !== null) parts.push(`${doc.pageCount} ${doc.pageCount === 1 ? "page" : "pages"}`);
@@ -21,7 +21,7 @@ function details(doc: DocumentSummary): string {
   }
   parts.push(`updated ${dateFormat.format(new Date(doc.updatedAt))}`);
   return parts.join(" · ");
-}
+};
 
 const NewVersionButton = ({ doc, disabled, onSelect }: NewVersionButtonProps) => {
   const input = useRef<HTMLInputElement>(null);
