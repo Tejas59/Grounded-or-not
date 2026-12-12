@@ -24,30 +24,23 @@ npm install
 npm run dev             # http://localhost:3000
 ```
 
-## Vector search (Pinecone)
+## The decision I'd defend hardest
 
-Two serverless indexes share the same chunk ids and the same per-user namespaces:
+**MongoDB is the source of truth. Pinecone is only a search index, and the server validates every citation.**
 
-| Index | Type | Metric | Vectors from |
-|---|---|---|---|
-| `PINECONE_DENSE_INDEX` | dense, `EMBEDDING_DIMENSIONS` (768) | cosine | Gemini embeddings (meaning) |
-| `PINECONE_SPARSE_INDEX` | sparse | dotproduct | `pinecone-sparse-english-v0` (exact keywords) |
+- Pinecone stores no document text, only IDs, `documentId`, `versionId` and page numbers.
+- Every Pinecone hit is rechecked in MongoDB: it must belong to the signed-in user and the document's active version.
+- The model only picks labels for the evidence it was given. The server rejects any other label, and builds the document, version and page shown in a citation from MongoDB.
 
-- **Isolation:** namespace = `userId` in both indexes, so a query can only see that user's vectors. Every query is also filtered to the user's active `versionId`s, and chunk text is re-loaded from MongoDB scoped by `userId`.
-- **Retrieval:** both indexes are queried in parallel (top 40 each) and merged with Reciprocal Rank Fusion. If sparse search fails, the answer uses dense results only. `HYBRID_SEARCH=false` turns sparse off.
-- **Tables:** the PDF loader keeps column gaps, so tables are detected and indexed as Markdown chunks that repeat the header and title, keep rows whole, and carry the header onto the next page. Large tables also get an overview chunk (row count, values by category). Scanned tables (no OCR) and merged-cell layouts fall back to plain text.
-- **New versions:** `POST /documents/:id/versions` indexes the new file while the old version keeps answering. It switches the active version atomically once indexing succeeds, then deletes the old version's chunks and vectors (the version record stays, marked `SUPERSEDED`). If the new file fails, the old version stays active.
-- **Deletion:** `DELETE /documents/:id` hides the document at once (`DELETING`), deletes its vectors by id from both indexes, deletes its chunks, versions and document row from MongoDB, and redacts chat answers that cited it. If cleanup fails part-way, a sweeper retries it. Deleting a chat removes its messages from MongoDB; Pinecone holds no chat data.
-- **Scaling note:** namespaces are counted per index (100 on the Starter plan, up to 1M on Enterprise). Beyond that, store a shard id on each user and route them to one of several index pairs.
+This one rule covers the hardest parts of the brief:
+
+- **No invented citations.** Without valid evidence, the answer says there isn't enough evidence.
+- **Privacy.** A wrong Pinecone filter can't leak another user's text.
+- **Versions.** Leftover vectors from an old version can't reach an answer.
+- **Deletion.** A deleted document leaves answers at once, even if vector cleanup is slow, and old answers that cited it are redacted.
 
 ## What AI got wrong
 
 - **Chunking.** AI assumed a 2,000-character chunk would fit within Pinecone's default 512-token budget. Table and part-number samples showed how easily that estimate breaks, so we reduced the chunk size to 1,200 characters and set the sparse model's input limit to 2,048 tokens.
 - **PDF tables.** The first loader flattened column gaps, and splitting the text could leave rows without their headers. We switched to a layout-aware loader and repeated the headers in each table chunk. Testing on a real PDF also caught bullet lists being mistaken for tables.
 - **Login tokens.** The first auth flow put the JWT in `localStorage`, where page scripts could read it. We caught this during review and moved the token to an `HttpOnly` cookie. The browser sends it with API requests, and the frontend only tracks the user's sign-in state.
-
-## Deployment
-
-- **Render:** Build `npm ci && npm run build`, start `npm start`, Root Directory `backend`. Set env vars from `backend/.env.example`. Set `CORS_ORIGINS` to the Vercel URL.
-- **Vercel:** Root Directory `frontend`. Set `API_URL` to the Render URL (server-only; Next.js forwards `/api/*` there).
-- Auth uses an httpOnly session cookie. The browser only calls `/api/*` on the Vercel domain and Next.js proxies it to Render, so the cookie is first-party. Set `NODE_ENV=production` on Render so the cookie is `Secure`.
