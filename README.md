@@ -40,6 +40,12 @@ Two serverless indexes share the same chunk ids and the same per-user namespaces
 - **Deletion:** `DELETE /documents/:id` hides the document at once (`DELETING`), deletes its vectors by id from both indexes, deletes its chunks, versions and document row from MongoDB, and redacts chat answers that cited it. If cleanup fails part-way, a sweeper retries it. Deleting a chat removes its messages from MongoDB; Pinecone holds no chat data.
 - **Scaling note:** namespaces are counted per index (100 on the Starter plan, up to 1M on Enterprise). Beyond that, store a shard id on each user and route them to one of several index pairs.
 
+## What AI got wrong
+
+- **Chunking.** AI assumed a 2,000-character chunk would fit within Pinecone's default 512-token budget. Table and part-number samples showed how easily that estimate breaks, so we reduced the chunk size to 1,200 characters and set the sparse model's input limit to 2,048 tokens.
+- **PDF tables.** The first loader flattened column gaps, and splitting the text could leave rows without their headers. We switched to a layout-aware loader and repeated the headers in each table chunk. Testing on a real PDF also caught bullet lists being mistaken for tables.
+- **Login tokens.** The first auth flow put the JWT in `localStorage`, where page scripts could read it. We caught this during review and moved the token to an `HttpOnly` cookie. The browser sends it with API requests, and the frontend only tracks the user's sign-in state.
+
 ## Deployment
 
 - **Render:** Build `npm ci && npm run build`, start `npm start`, Root Directory `backend`. Set env vars from `backend/.env.example`. Set `CORS_ORIGINS` to the Vercel URL.
