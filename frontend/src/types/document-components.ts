@@ -32,3 +32,9 @@ export interface UploadNotice {
   kind: "error" | "info";
   text: string;
 }
+
+export interface VersionUpload {
+  documentId: string;
+  title: string;
+  versionNumber: number;
+}

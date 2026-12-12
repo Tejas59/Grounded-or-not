@@ -13,14 +13,29 @@ import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api";
 import { validatePdfFile } from "@/lib/pdf-file";
 import { useDocuments } from "@/lib/use-documents";
-import type { UploadNotice } from "@/types/document-components";
+import type { UploadNotice, VersionUpload } from "@/types/document-components";
 import type { DocumentSummary } from "@/types/documents";
+
+const versionNotice = (upload: VersionUpload, documents: DocumentSummary[]): UploadNotice | null => {
+  const doc = documents.find((d) => d.id === upload.documentId);
+  if (!doc) return null;
+  const label = `v${upload.versionNumber} of "${upload.title}"`;
+  if (doc.pendingVersionNumber === upload.versionNumber) {
+    return { kind: "info", text: `Indexing ${label}. Answers keep using the current version until it is ready.` };
+  }
+  if (doc.activeVersionNumber === upload.versionNumber) {
+    return { kind: "info", text: `${label} is ready. Answers now use this version.` };
+  }
+  return { kind: "error", text: doc.error ?? `${label} could not be indexed. Answers keep using the previous version.` };
+};
 
 const DocumentsContent = () => {
   const { documents, error, refresh, upsertLocal, removeLocal } = useDocuments();
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<UploadNotice | null>(null);
+  const [versionUpload, setVersionUpload] = useState<VersionUpload | null>(null);
   const existingIds = new Set((documents ?? []).map((d) => d.id));
+  const shownNotice = notice ?? (versionUpload && documents ? versionNotice(versionUpload, documents) : null);
 
   const markBusy = (id: string, busy: boolean) =>
     setBusyIds((prev) => {
@@ -33,22 +48,21 @@ const DocumentsContent = () => {
   const handleNewVersion = async (doc: DocumentSummary, file: File) => {
     const problem = validatePdfFile(file);
     if (problem) {
+      setVersionUpload(null);
       setNotice({ kind: "error", text: problem });
       return;
     }
     setNotice(null);
+    setVersionUpload(null);
     markBusy(doc.id, true);
     try {
       const updated = await api.uploadNewVersion(doc.id, file);
       upsertLocal(updated);
-      setNotice(
-        updated.pendingVersionNumber === null
-          ? { kind: "info", text: `${file.name} is identical to the current version of "${doc.title}".` }
-          : {
-              kind: "info",
-              text: `Indexing v${updated.pendingVersionNumber} of "${doc.title}". Answers keep using the current version until it is ready.`,
-            },
-      );
+      if (updated.pendingVersionNumber === null) {
+        setNotice({ kind: "info", text: `${file.name} is identical to the current version of "${doc.title}".` });
+      } else {
+        setVersionUpload({ documentId: doc.id, title: doc.title, versionNumber: updated.pendingVersionNumber });
+      }
     } catch (err) {
       setNotice({ kind: "error", text: `${file.name}: ${errorMessage(err, "upload failed")}` });
     } finally {
@@ -62,6 +76,7 @@ const DocumentsContent = () => {
     );
     if (!confirmed) return;
     setNotice(null);
+    setVersionUpload(null);
     markBusy(doc.id, true);
     try {
       await api.deleteDocument(doc.id);
@@ -98,10 +113,10 @@ const DocumentsContent = () => {
         </Alert>
       )}
 
-      {notice && (
-        <Alert variant={notice.kind === "error" ? "destructive" : "default"} aria-live="polite">
-          {notice.kind === "error" ? <CircleX /> : <Info />}
-          <AlertDescription>{notice.text}</AlertDescription>
+      {shownNotice && (
+        <Alert variant={shownNotice.kind === "error" ? "destructive" : "default"} aria-live="polite">
+          {shownNotice.kind === "error" ? <CircleX /> : <Info />}
+          <AlertDescription>{shownNotice.text}</AlertDescription>
         </Alert>
       )}
 
