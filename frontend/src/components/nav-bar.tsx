@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FileText, LogOut, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { setToken } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { setSignedOut } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -37,8 +38,9 @@ export const NavBar = () => {
           variant="ghost"
           size="sm"
           className="ml-auto text-muted-foreground"
-          onClick={() => {
-            setToken(null);
+          onClick={async () => {
+            await api.logout().catch(() => undefined);
+            setSignedOut();
             router.replace("/login");
           }}
         >

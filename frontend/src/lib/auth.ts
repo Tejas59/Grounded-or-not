@@ -1,18 +1,34 @@
-const TOKEN_KEY = "docuchat.token";
+import type { Session, User } from "@/types/auth";
+
+const UNKNOWN: Session = { status: "unknown" };
+const SIGNED_OUT: Session = { status: "signed-out" };
+
+let session: Session = UNKNOWN;
+let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string | null): void {
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
+const publish = (next: Session) => {
+  session = next;
   listeners.forEach((l) => l());
-}
+};
 
-export function subscribeToken(listener: () => void): () => void {
+export const getSession = (): Session => session;
+export const getServerSession = (): Session => UNKNOWN;
+
+export const subscribeSession = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
+};
+
+export const setSignedIn = (user: User) => publish({ status: "signed-in", user });
+export const setSignedOut = () => publish(SIGNED_OUT);
+
+export const loadSession = (fetchMe: () => Promise<User | null>): Promise<void> => {
+  loading ??= fetchMe()
+    .then((user) => (user ? setSignedIn(user) : setSignedOut()))
+    .catch(() => setSignedOut())
+    .finally(() => {
+      loading = null;
+    });
+  return loading;
+};

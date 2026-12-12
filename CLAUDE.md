@@ -7,7 +7,7 @@ DocuChat is a private PDF workspace. Users create an account, upload PDFs, and a
 | Area | What the project uses |
 | --- | --- |
 | Frontend | Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui components backed by Base UI |
-| API | Node.js 22 or later, Express 5, TypeScript, and Zod. Multer handles PDF uploads. Authentication uses bcrypt password hashes and signed bearer JWTs. |
+| API | Node.js 22 or later, Express 5, TypeScript, and Zod. Multer handles PDF uploads. Authentication uses bcrypt password hashes and a signed JWT in an httpOnly session cookie; the frontend reaches the API through a Next.js `/api/*` rewrite. |
 | Persistence | MongoDB with Mongoose stores users, documents, versions, canonical chunks, chat sessions, and messages. |
 | PDF and AI | LangChain.js loads PDF pages with WebPDFLoader, splits each page with RecursiveCharacterTextSplitter, and connects to Gemini for embeddings, query rewriting, and structured answers. |
 | Retrieval | The Pinecone SDK queries dense and optional sparse indexes. The app combines rankings with reciprocal rank fusion and verifies ownership and versions in MongoDB. |

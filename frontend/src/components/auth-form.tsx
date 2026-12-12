@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
-import { setToken } from "@/lib/auth";
+import { setSignedIn } from "@/lib/auth";
 import type { AuthFormProps } from "@/types/auth-components";
 
 export const AuthForm = ({ mode }: AuthFormProps) => {
@@ -26,7 +26,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
     setPending(true);
     try {
       const res = mode === "login" ? await api.login(email, password) : await api.signup(email, password);
-      setToken(res.token);
+      setSignedIn(res.user);
       router.replace("/documents");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");

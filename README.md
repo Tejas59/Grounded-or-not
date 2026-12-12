@@ -41,5 +41,5 @@ Two serverless indexes share the same chunk ids and the same per-user namespaces
 ## Deployment
 
 - **Render:** Build `npm ci && npm run build`, start `npm start`, Root Directory `backend`. Set env vars from `backend/.env.example`. Set `CORS_ORIGINS` to the Vercel URL.
-- **Vercel:** Root Directory `frontend`. Set `NEXT_PUBLIC_API_URL` to the Render URL.
-- Auth uses a JWT in the `Authorization` header (not cookies) because the UI and API are on different domains.
+- **Vercel:** Root Directory `frontend`. Set `API_URL` to the Render URL (server-only; Next.js forwards `/api/*` there).
+- Auth uses an httpOnly session cookie. The browser only calls `/api/*` on the Vercel domain and Next.js proxies it to Render, so the cookie is first-party. Set `NODE_ENV=production` on Render so the cookie is `Secure`.

@@ -5,6 +5,7 @@ import jwt, { type SignOptions } from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "../../config/env";
 import { HttpError } from "../../middleware/errors";
+import { clearSessionCookie, readSession, setSessionCookie } from "../../middleware/auth";
 import { User } from "./user.model";
 
 const credentials = z.object({
@@ -21,23 +22,40 @@ const issueToken = (id: string, email: string) => {
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 });
 
 export const authRouter = Router();
-authRouter.use(authLimiter);
 
-authRouter.post("/signup", async (req, res) => {
+authRouter.post("/signup", authLimiter, async (req, res) => {
   const { email, password } = credentials.parse(req.body);
   if (await User.exists({ email })) throw new HttpError(409, "Email already registered");
 
   const user = await User.create({ email, passwordHash: await bcrypt.hash(password, 12) });
   const id = user._id.toString();
-  res.status(201).json({ token: issueToken(id, email), user: { id, email } });
+  setSessionCookie(res, issueToken(id, email));
+  res.status(201).json({ user: { id, email } });
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", authLimiter, async (req, res) => {
   const { email, password } = credentials.parse(req.body);
   const user = await User.findOne({ email });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new HttpError(401, "Invalid email or password");
   }
   const id = user._id.toString();
-  res.json({ token: issueToken(id, email), user: { id, email } });
+  setSessionCookie(res, issueToken(id, email));
+  res.json({ user: { id, email } });
+});
+
+authRouter.post("/logout", (_req, res) => {
+  clearSessionCookie(res);
+  res.status(204).end();
+});
+
+authRouter.get("/me", async (req, res) => {
+  const session = readSession(req);
+  const user = session && (await User.findById(session.id, { email: 1 }).lean());
+  if (!user) {
+    if (session) clearSessionCookie(res);
+    res.json({ user: null });
+    return;
+  }
+  res.json({ user: { id: String(user._id), email: user.email } });
 });

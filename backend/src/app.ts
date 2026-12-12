@@ -1,8 +1,10 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import { env } from "./config/env";
+import { rejectCrossSiteWrites } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
 import { authRouter } from "./modules/auth/auth.routes";
 import { documentsRouter } from "./modules/documents/documents.routes";
@@ -13,8 +15,10 @@ export const createApp = () => {
 
   app.set("trust proxy", 1);
   app.use(helmet());
-  app.use(cors({ origin: env.corsOrigins }));
+  app.use(cors({ origin: env.corsOrigins, credentials: true }));
+  app.use(cookieParser());
   app.use(express.json({ limit: "100kb" }));
+  app.use(rejectCrossSiteWrites);
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, db: mongoose.connection.readyState === 1 });

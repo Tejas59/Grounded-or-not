@@ -1,9 +1,9 @@
-import { getToken, setToken } from "./auth";
-import type { AuthResponse } from "@/types/auth";
+import { setSignedOut } from "./auth";
+import type { AuthResponse, User } from "@/types/auth";
 import type { DocumentSummary } from "@/types/documents";
 import type { ChatMessage, ChatSession, SendMessageResponse } from "@/types/chat";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API_BASE = "/api";
 
 export class ApiError extends Error {
   constructor(
@@ -16,15 +16,13 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const token = getToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "same-origin" });
 
-  if (res.status === 401) setToken(null);
+  if (res.status === 401 && !path.startsWith("/auth/login")) setSignedOut();
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, body.error ?? res.statusText);
@@ -43,6 +41,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  me: async (): Promise<User | null> => (await request<{ user: User | null }>("/auth/me")).user,
 
   listDocuments: () => request<DocumentSummary[]>("/documents"),
   uploadDocument: (file: File) => {

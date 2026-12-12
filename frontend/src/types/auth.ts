@@ -4,6 +4,10 @@ export interface User {
 }
 
 export interface AuthResponse {
-  token: string;
   user: User;
 }
+
+export type Session =
+  | { status: "unknown" }
+  | { status: "signed-out" }
+  | { status: "signed-in"; user: User };

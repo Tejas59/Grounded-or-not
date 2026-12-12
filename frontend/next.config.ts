@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const apiUrl = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -10,6 +12,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${apiUrl}/:path*` }];
   },
 };
 
