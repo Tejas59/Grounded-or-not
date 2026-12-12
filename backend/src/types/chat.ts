@@ -15,6 +15,7 @@ export interface MessageDto {
   content: string;
   citations: CitationSnapshot[];
   insufficientEvidence: boolean;
+  redacted: boolean;
   createdAt: string;
 }
 
@@ -34,5 +35,6 @@ export interface MessageRow {
   content: string;
   citations?: CitationRow[];
   insufficientEvidence?: boolean;
+  redacted?: boolean;
   createdAt: Date;
 }

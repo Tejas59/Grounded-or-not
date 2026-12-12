@@ -13,6 +13,7 @@ export interface ChatMessage {
   content: string;
   citations: Citation[];
   insufficientEvidence: boolean;
+  redacted: boolean;
   createdAt: string;
 }
 

@@ -30,6 +30,7 @@ const messageSchema = new Schema(
     content: { type: String, required: true },
     citations: { type: [citationSchema], default: [] },
     insufficientEvidence: { type: Boolean, default: false },
+    redacted: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

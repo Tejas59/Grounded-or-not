@@ -19,7 +19,7 @@ const UserBubble = ({ content }: { content: string }) => {
 };
 
 const AssistantMessage = ({ message }: { message: ChatMessage }) => {
-  if (message.insufficientEvidence) {
+  if (message.insufficientEvidence || message.redacted) {
     return (
       <div className="flex max-w-[85%] gap-2 rounded-2xl rounded-bl-sm border border-dashed px-4 py-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" />

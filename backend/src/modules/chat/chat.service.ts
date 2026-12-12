@@ -21,6 +21,7 @@ const toMessageDto = (m: MessageRow): MessageDto => {
     content: m.content,
     citations: (m.citations ?? []).map((c) => ({ ...c, documentId: String(c.documentId) })),
     insufficientEvidence: m.insufficientEvidence ?? false,
+    redacted: m.redacted ?? false,
     createdAt: m.createdAt.toISOString(),
   };
 };

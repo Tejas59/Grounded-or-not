@@ -47,6 +47,7 @@ class NoTextError extends Error {}
 
 export const ingestVersion = async ({ userId, documentId, versionId, bytes }: IngestJob): Promise<void> => {
   const started = Date.now();
+  let chunkIds: string[] = [];
   try {
     const { pageCount, pages } = await loadPdf(bytes, env.MAX_PDF_PAGES);
     const pieces = await chunkPages(pages);
@@ -61,6 +62,7 @@ export const ingestVersion = async ({ userId, documentId, versionId, bytes }: In
       ordinal: p.ordinal,
       text: p.text,
     }));
+    chunkIds = chunks.map((c) => c._id);
     await Chunk.deleteMany({ versionId });
     await Chunk.insertMany(chunks, { ordered: false });
 
@@ -90,7 +92,7 @@ export const ingestVersion = async ({ userId, documentId, versionId, bytes }: In
         { status: "READY", activeVersionId: versionId, pendingVersionId: null, error: null },
       ));
     if (!activated) {
-      await purgeVersionArtifacts(userId, versionId);
+      await purgeVersionArtifacts(userId, versionId, chunkIds);
       return;
     }
     console.log(`Indexed version ${versionId}: ${pageCount} pages, ${chunks.length} chunks in ${Date.now() - started}ms`);
@@ -104,12 +106,22 @@ export const ingestVersion = async ({ userId, documentId, versionId, bytes }: In
     if (!(err instanceof PdfError || err instanceof NoTextError)) {
       console.error(`Ingestion failed for version ${versionId}`);
     }
-    await failVersion(userId, documentId, versionId, message, {});
+    const claimed = await failVersion(userId, documentId, versionId, message, {});
+    if (!claimed && chunkIds.length) {
+      await purgeVersionArtifacts(userId, versionId, chunkIds).catch(() =>
+        console.error(`Cleanup failed for abandoned version ${versionId}`),
+      );
+    }
   }
 };
 
-export const purgeVersionArtifacts = async (userId: string, versionId: string): Promise<void> => {
-  const ids = (await Chunk.find({ versionId }, { _id: 1 }).lean()).map((c) => String(c._id));
+export const purgeVersionArtifacts = async (
+  userId: string,
+  versionId: string,
+  knownIds: string[] = [],
+): Promise<void> => {
+  const stored = (await Chunk.find({ versionId }, { _id: 1 }).lean()).map((c) => String(c._id));
+  const ids = [...new Set([...stored, ...knownIds])];
   if (ids.length) await deleteChunks(userId, ids);
   await Chunk.deleteMany({ versionId });
 };

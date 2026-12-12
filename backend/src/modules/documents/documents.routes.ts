@@ -3,6 +3,7 @@ import multer from "multer";
 import { env } from "../../config/env";
 import { requireAuth, userId } from "../../middleware/auth";
 import { HttpError } from "../../middleware/errors";
+import { deleteDocument } from "./deletion.service";
 import { createDocumentFromUpload, listDocuments } from "./documents.service";
 
 const upload = multer({
@@ -26,6 +27,11 @@ documentsRouter.post("/:id/versions", upload.single("file"), () => {
   throw new HttpError(501, "Versioning not implemented yet");
 });
 
-documentsRouter.delete("/:id", () => {
-  throw new HttpError(501, "Delete not implemented yet");
+documentsRouter.delete("/:id", async (req, res) => {
+  const done = await deleteDocument(userId(req), String(req.params.id));
+  if (done) {
+    res.status(204).end();
+    return;
+  }
+  res.status(202).json({ status: "DELETING" });
 });

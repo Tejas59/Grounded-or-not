@@ -51,5 +51,9 @@ export function useDocuments() {
     setDocuments((prev) => [doc, ...(prev ?? []).filter((d) => d.id !== doc.id)]);
   }, []);
 
-  return { documents, error, refresh, upsertLocal };
+  const removeLocal = useCallback((id: string) => {
+    setDocuments((prev) => (prev ?? []).filter((d) => d.id !== id));
+  }, []);
+
+  return { documents, error, refresh, upsertLocal, removeLocal };
 }

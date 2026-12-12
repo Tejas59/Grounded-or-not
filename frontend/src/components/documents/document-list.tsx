@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +20,7 @@ function details(doc: DocumentSummary): string {
   return parts.join(" · ");
 }
 
-export const DocumentList = ({ documents }: DocumentListProps) => {
+export const DocumentList = ({ documents, deletingIds, onDelete }: DocumentListProps) => {
   if (documents.length === 0) {
     return (
       <Card>
@@ -58,6 +58,16 @@ export const DocumentList = ({ documents }: DocumentListProps) => {
                 Ask questions
               </Button>
             )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete ${doc.title}`}
+              title="Delete document"
+              disabled={deletingIds.has(doc.id)}
+              onClick={() => onDelete(doc)}
+            >
+              <Trash2 />
+            </Button>
           </li>
         ))}
       </ul>
