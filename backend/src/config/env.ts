@@ -24,7 +24,7 @@ const schema = z.object({
   // "false" turns off the sparse index (dense-only retrieval).
   HYBRID_SEARCH: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_CHAT_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_CHAT_MODEL: z.string().default("gemini-3.5-flash"),
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIMENSIONS: z.coerce.number().default(768),
 

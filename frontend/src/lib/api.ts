@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   ChatSession,
   DocumentSummary,
+  SendMessageResponse,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -64,6 +65,9 @@ export const api = {
   deleteDocument: (documentId: string) =>
     request<void>(`/documents/${documentId}`, { method: "DELETE" }),
 
+  listSessions: () => request<ChatSession[]>("/chat/sessions"),
+  deleteSession: (sessionId: string) =>
+    request<void>(`/chat/sessions/${sessionId}`, { method: "DELETE" }),
   createSession: (documentIds: string[]) =>
     request<ChatSession>("/chat/sessions", {
       method: "POST",
@@ -72,7 +76,7 @@ export const api = {
   listMessages: (sessionId: string) =>
     request<ChatMessage[]>(`/chat/sessions/${sessionId}/messages`),
   sendMessage: (sessionId: string, content: string) =>
-    request<ChatMessage>(`/chat/sessions/${sessionId}/messages`, {
+    request<SendMessageResponse>(`/chat/sessions/${sessionId}/messages`, {
       method: "POST",
       body: JSON.stringify({ content }),
     }),

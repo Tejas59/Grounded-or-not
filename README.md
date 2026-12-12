@@ -46,6 +46,6 @@ Two serverless indexes share the same chunk ids and the same per-user namespaces
 
 ## Status
 
-Implemented: auth, PDF upload + background ingestion (page-preserving chunks → Gemini dense + Pinecone sparse → per-user namespaces), library listing. Stubbed (`501`): chat/RAG answers, new versions, deletion.
+Implemented: auth, PDF upload + background ingestion (page-preserving chunks → Gemini dense + Pinecone sparse → per-user namespaces), library listing, and chat: hybrid retrieval → grounded Gemini answer → server-validated page citations (snapshotted on each message), with abstention when the documents don't cover the question. Stubbed (`501`): new document versions, document deletion.
 See [RAG_Architecture.md](RAG_Architecture.md) for the full design.
 <!-- TODO before submission: architecture, trade-offs, deferred features, risks, AI setup, real AI mistake, demo link -->

@@ -1,4 +1,4 @@
-// API shapes shared with the backend. Keep in sync with backend/src/types/api.ts.
+// API shapes shared with the backend. Keep in sync with backend/src/modules/*/*.service.ts DTOs.
 
 export type DocumentStatus = "PROCESSING" | "READY" | "FAILED" | "DELETING";
 
@@ -37,13 +37,20 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   citations: Citation[];
-  insufficientEvidence?: boolean;
+  insufficientEvidence: boolean;
   createdAt: string;
 }
 
+/** documentIds empty = the chat searches all of the user's documents. */
 export interface ChatSession {
   id: string;
   title: string;
   documentIds: string[];
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface SendMessageResponse {
+  userMessage: ChatMessage;
+  assistantMessage: ChatMessage;
 }
